@@ -3,12 +3,12 @@ import { createContext, useContext, useState, useCallback, type ReactNode } from
 interface User {
   id: string;
   email: string;
-  display_name: string;
-  avatar_url: string | null;
-  world_level: 'A' | 'B' | 'C';
-  xp_total: number;
-  assessment_taken_at: number | null;
-  created_at: number;
+  displayName: string;
+  avatarUrl: string | null;
+  worldLevel: 'A' | 'B' | 'C';
+  xpTotal: number;
+  assessmentTakenAt: number | null;
+  createdAt: number;
 }
 
 interface AuthContextValue {
@@ -23,12 +23,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const mockUser: User = {
   id: 'mock-user-001',
   email: 'demo@example.com',
-  display_name: 'Demo User',
-  avatar_url: null,
-  world_level: 'A',
-  xp_total: 0,
-  assessment_taken_at: null,
-  created_at: Date.now(),
+  displayName: 'Demo User',
+  avatarUrl: null,
+  worldLevel: 'A',
+  xpTotal: 0,
+  assessmentTakenAt: null,
+  createdAt: Date.now(),
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {

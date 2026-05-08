@@ -14,7 +14,7 @@ interface QuizState {
   lastCorrectAnswer: number | null;
 }
 
-type PageState = "loading" | "start" | "resume" | "quiz" | "complete" | "blocked";
+type PageState = "loading" | "onboarding" | "start" | "resume" | "quiz" | "complete" | "blocked";
 
 const TOTAL_QUESTIONS = 20;
 const FEEDBACK_DURATION = 1200;
@@ -51,8 +51,10 @@ export default function Assessment() {
   const [submitResult, setSubmitResult] = useState<AssessmentSubmitResponse | null>(null);
   const [autoAdvance, setAutoAdvance] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const firstButtonRef = useRef<HTMLButtonElement>(null);
+  const questionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -62,6 +64,11 @@ export default function Assessment() {
 
     const stored = localStorage.getItem("assessmentAutoAdvance");
     if (stored !== null) setAutoAdvance(stored === "true");
+
+    const hasSeenOnboarding = localStorage.getItem("assessmentOnboardingSeen");
+    if (!hasSeenOnboarding) {
+      setShowOnboarding(true);
+    }
 
     return () => mediaQuery.removeEventListener("change", handler);
   }, []);
@@ -85,11 +92,29 @@ export default function Assessment() {
           });
           setPageState("resume");
         } else {
-          startAssessment();
+          setPageState("start");
         }
       })
-      .catch(() => startAssessment());
+      .catch(() => setPageState("start"));
   }, []);
+
+  useEffect(() => {
+    if (pageState !== "quiz") return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (quizState.showingFeedback) return;
+
+      if (e.key >= "1" && e.key <= "4") {
+        const index = parseInt(e.key) - 1;
+        if (quizState.currentQuestion && index < quizState.currentQuestion.options.length) {
+          handleAnswer(index);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [pageState, quizState]);
 
   const startAssessment = useCallback(async () => {
     try {
@@ -183,13 +208,84 @@ export default function Assessment() {
     }
   }, []);
 
-
-
   const toggleAutoAdvance = useCallback(() => {
     const newValue = !autoAdvance;
     setAutoAdvance(newValue);
     localStorage.setItem("assessmentAutoAdvance", String(newValue));
   }, [autoAdvance]);
+
+  const dismissOnboarding = () => {
+    setShowOnboarding(false);
+    localStorage.setItem("assessmentOnboardingSeen", "true");
+  };
+
+  const difficultyHistory = quizState.answers.map(a => a.difficulty);
+
+  if (showOnboarding && pageState === "start") {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg className="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+          </div>
+          <h1 className="text-3xl font-bold text-zinc-900 mb-3">Adaptive Assessment</h1>
+          <p className="text-zinc-500 mb-8 leading-relaxed">
+            This quiz finds your perfect starting level. The questions adapt to your responses — answer correctly and they get harder, wrong answers make them easier.
+          </p>
+
+          <div className="bg-white rounded-xl border border-zinc-200 p-4 mb-8 text-left">
+            <div className="space-y-3">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
+                  <span className="text-sm font-semibold text-indigo-600">1</span>
+                </div>
+                <div>
+                  <p className="font-medium text-zinc-900">20 Vocabulary Questions</p>
+                  <p className="text-sm text-zinc-500">See a Chinese word, choose the English meaning</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
+                  <span className="text-sm font-semibold text-indigo-600">2</span>
+                </div>
+                <div>
+                  <p className="font-medium text-zinc-900">Adaptive Difficulty</p>
+                  <p className="text-sm text-zinc-500">Questions adjust based on your performance</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
+                  <span className="text-sm font-semibold text-indigo-600">3</span>
+                </div>
+                <div>
+                  <p className="font-medium text-zinc-900">3-5 Minutes</p>
+                  <p className="text-sm text-zinc-500">Takes about 3-5 minutes to complete</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-xs text-zinc-400 mb-4">
+            <span className="inline-flex items-center gap-1">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Press 1-4 to select answers, <span lang="zh">难度会根据你的表现自动调整</span>
+            </span>
+          </div>
+
+          <button
+            onClick={dismissOnboarding}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-6 py-4 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98]"
+          >
+            Got it, let's start!
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (pageState === "loading") {
     return (
@@ -330,7 +426,7 @@ export default function Assessment() {
     const feedback = quizState.showingFeedback && quizState.lastAnswerCorrect !== null;
 
     return (
-      <div className="min-h-screen bg-zinc-50 flex flex-col">
+      <main className="min-h-screen bg-zinc-50 flex flex-col">
         <div className="px-4 pt-4">
           <div className="h-1 bg-zinc-200 rounded-full overflow-hidden relative">
             <div
@@ -342,17 +438,31 @@ export default function Assessment() {
             <p className="text-xs font-medium text-zinc-400">
               Question {quizState.currentQuestionIndex + 1} of {TOTAL_QUESTIONS}
             </p>
-            <button
-              onClick={toggleAutoAdvance}
-              className="text-xs text-zinc-400 hover:text-zinc-600 flex items-center gap-1"
-            >
-              {autoAdvance ? (
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v4.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V7z" /></svg>
-              ) : (
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm0 2a10 10 0 110-20 10 10 0 010 20zm0-4a1 1 0 00-1 1v4.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 15.586V15a1 1 0 00-1-1z" /></svg>
+            <div className="flex items-center gap-2">
+              {difficultyHistory.length > 0 && (
+                <div className="flex items-center gap-1" title="Difficulty history">
+                  {difficultyHistory.slice(-8).map((d, i) => (
+                    <div
+                      key={i}
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        d <= 2 ? 'bg-emerald-400' : d <= 4 ? 'bg-amber-400' : 'bg-red-400'
+                      }`}
+                    />
+                  ))}
+                </div>
               )}
-              {autoAdvance ? "Auto" : "Manual"}
-            </button>
+              <button
+                onClick={toggleAutoAdvance}
+                className="text-xs text-zinc-400 hover:text-zinc-600 flex items-center gap-1"
+              >
+                {autoAdvance ? (
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v4.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V7z" /></svg>
+                ) : (
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm0 2a10 10 0 110-20 10 10 0 010 20zm0-4a1 1 0 00-1 1v4.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 15.586V15a1 1 0 00-1-1z" /></svg>
+                )}
+                {autoAdvance ? "Auto" : "Manual"}
+              </button>
+            </div>
           </div>
           <div className="flex justify-center gap-1 mt-1">
             {[5, 10, 15].map(milestone => (
@@ -367,7 +477,7 @@ export default function Assessment() {
         </div>
 
         <div className="flex-1 flex items-center justify-center px-4 py-6">
-          <div className="max-w-md w-full">
+          <div className="max-w-md w-full" ref={questionRef}>
             <div className="text-center mb-4">
               <p className="text-xs font-medium text-zinc-400 uppercase tracking-widest">
                 {difficultyInfo.level} — {difficultyInfo.label}
@@ -377,7 +487,7 @@ export default function Assessment() {
             <div className="bg-white rounded-3xl shadow-elevated p-6 md:p-8 border border-zinc-100 mb-4">
               <div className="text-center mb-6">
                 <p className="text-6xl md:text-7xl font-bold tracking-tight text-zinc-900 py-4 font-chinese">
-                  {question.chineseWord}
+                  <span lang="zh">{question.chineseWord}</span>
                 </p>
               </div>
 
@@ -394,6 +504,7 @@ export default function Assessment() {
                       className={`
                         p-4 rounded-xl border-2 text-left font-medium text-base leading-snug
                         transition-all duration-150 min-h-[56px] sm:min-h-[64px]
+                        flex items-center gap-3
                         ${feedback
                           ? showCorrect
                             ? "border-emerald-500 bg-emerald-50 text-emerald-900"
@@ -404,13 +515,21 @@ export default function Assessment() {
                         }
                       `}
                     >
+                      <span className={`
+                        w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center flex-shrink-0
+                        ${feedback ? 'bg-emerald-100 text-emerald-700' : 'text-zinc-500'}
+                      `}>
+                        {index + 1}
+                      </span>
                       <span className="text-base md:text-lg font-medium">{option}</span>
                     </button>
                   );
                 })}
               </div>
 
-
+              <div className="mt-4 text-center text-xs text-zinc-400">
+                Press <kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-mono">1</kbd>-<kbd className="px-1.5 py-0.5 bg-zinc-100 rounded text-zinc-600 font-mono">4</kbd> to answer
+              </div>
             </div>
 
             {feedback && (
@@ -456,7 +575,7 @@ export default function Assessment() {
             )}
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 

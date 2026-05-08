@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../lib/auth';
 
 export default function Landing() {
@@ -11,9 +12,22 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-900 relative overflow-hidden">
+    <>
+      <Helmet>
+        <title>Chinese Listening Lab - Master Chinese Listening with AI Audio</title>
+        <meta name="description" content="Master Chinese listening comprehension with AI-generated audio conversations, adaptive vocabulary placement, and personalized lesson paths. Free practice for HSK 1-5." />
+        <meta property="og:title" content="Chinese Listening Lab - Master Chinese Listening with AI Audio" />
+        <meta property="og:description" content="Master Chinese listening comprehension with AI-generated audio conversations, adaptive vocabulary placement, and personalized lesson paths. Free practice for HSK 1-5." />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://chineselisteninglab.com" />
+        <meta property="og:image" content="https://chineselisteninglab.com/og-image.png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Chinese Listening Lab - Master Chinese Listening with AI Audio" />
+        <meta name="twitter:description" content="Master Chinese listening comprehension with AI-generated audio conversations, adaptive vocabulary placement, and personalized lesson paths. Free practice for HSK 1-5." />
+      </Helmet>
+      <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-900 relative overflow-hidden">
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <span className="text-[20rem] font-black text-white/5 select-none">学</span>
+        <span lang="zh" className="text-[20rem] font-black text-white/5 select-none">学</span>
       </div>
 
       <div className="relative z-10 min-h-screen flex flex-col">
@@ -21,7 +35,7 @@ export default function Landing() {
           <div className="max-w-5xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
-                <span className="text-white font-bold">学</span>
+                <span lang="zh" className="text-white font-bold">学</span>
               </div>
               <span className="text-white font-semibold">Chinese Listening Lab</span>
             </div>
@@ -81,7 +95,8 @@ export default function Landing() {
             </div>
           </div>
         </section>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

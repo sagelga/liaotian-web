@@ -1,23 +1,50 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthProvider } from './lib/auth';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './lib/auth';
+import { ToastProvider } from './components/Toast';
+import { ThemeProvider } from './lib/theme';
+import Navbar from './components/Navbar';
+import MobileBottomNav from './components/MobileBottomNav';
 import Landing from './pages/Landing';
 import Assessment from './pages/Assessment';
 import Dashboard from './pages/Dashboard';
 import Lesson from './pages/Lesson';
 import Profile from './pages/Profile';
+import type { ReactNode } from 'react';
+
+function AuthenticatedLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <Navbar />
+      <main className="pb-20 md:pb-0">{children}</main>
+      <MobileBottomNav />
+    </>
+  );
+}
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+  return <AuthenticatedLayout>{children}</AuthenticatedLayout>;
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/assessment" element={<Assessment />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/lesson/:id" element={<Lesson />} />
-          <Route path="/profile" element={<Profile />} />
-        </Routes>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/assessment" element={<Assessment />} />
+              <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+              <Route path="/lesson/:id" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            </Routes>
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

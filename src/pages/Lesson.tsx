@@ -2,19 +2,31 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { lessons as lessonsApi, Lesson } from '../lib/api'
 import AudioPlayer from '../components/AudioPlayer'
+import { useToast } from '../components/Toast'
+
+type SubmitResult = {
+  mcScore: number
+  summaryScore: number
+  totalXp: number
+  xpEarned: number
+  aiFeedback: string
+  isCompleted: boolean
+  worldUnlocked?: 'B' | 'C'
+}
 
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { showToast } = useToast()
 
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [audioCompleted, setAudioCompleted] = useState(false)
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({})
   const [summaryText, setSummaryText] = useState('')
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitResult, setSubmitResult] = useState<SubmitResult | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -26,10 +38,10 @@ export default function LessonPage() {
         setLoading(false)
       })
       .catch((err) => {
-        setError(err.message)
+        showToast('error', err.message || 'Failed to load lesson')
         setLoading(false)
       })
-  }, [id])
+  }, [id, showToast])
 
   const handleAudioEnded = useCallback(() => {
     setAudioCompleted(true)
@@ -41,18 +53,27 @@ export default function LessonPage() {
     setSubmitting(true)
     const answers = Object.values(selectedAnswers)
     lessonsApi.submit(id, { answers, summary: summaryText })
-      .then(() => {
+      .then((result) => {
         setIsSubmitted(true)
+        setSubmitResult(result)
         setSubmitting(false)
+
+        if (result.xpEarned > 0) {
+          showToast('success', `+${result.xpEarned} XP earned!`)
+        }
       })
       .catch((err) => {
-        setError(err.message)
+        showToast('error', err.message || 'Failed to submit lesson')
         setSubmitting(false)
       })
-  }, [id, lesson, selectedAnswers, summaryText])
+  }, [id, lesson, selectedAnswers, summaryText, showToast])
 
   const isGenerating = lesson?.generationProgress?.status === 'generating_script' ||
     lesson?.generationProgress?.status === 'generating_audio'
+
+  const handleBack = () => {
+    navigate('/dashboard')
+  }
 
   if (loading) {
     return (
@@ -68,16 +89,85 @@ export default function LessonPage() {
     )
   }
 
-  if (error || !lesson) {
+  if (!lesson) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center">
         <div className="text-center">
-          <p className="text-red-600 mb-4">{error || 'Lesson not found'}</p>
+          <p className="text-red-600 mb-4">Lesson not found</p>
           <button
-            onClick={() => navigate('/dashboard')}
+            onClick={handleBack}
             className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
           >
             Back to Dashboard
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (submitResult) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          {submitResult.worldUnlocked && (
+            <div className="mb-6 animate-scale-in">
+              <div className="w-24 h-24 mx-auto bg-gradient-to-br from-violet-500 to-indigo-600 rounded-full flex items-center justify-center shadow-lg">
+                <span className="text-white text-4xl">🎉</span>
+              </div>
+              <h2 className="text-2xl font-bold text-zinc-900 mt-4">World {submitResult.worldUnlocked} Unlocked!</h2>
+              <p className="text-zinc-500 mt-2">You've reached a new level of Chinese mastery!</p>
+            </div>
+          )}
+
+          <div className="bg-white rounded-2xl shadow-card p-6 border border-zinc-100 mb-6">
+            <h2 className="text-xl font-bold text-zinc-900 mb-4">Lesson Complete!</h2>
+
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm text-zinc-500 mb-1">Multiple Choice</p>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-2 bg-zinc-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-500 rounded-full transition-all duration-600"
+                      style={{ width: `${(submitResult.mcScore / 60) * 100}%` }}
+                    />
+                  </div>
+                  <span className="text-lg font-semibold text-zinc-700">{submitResult.mcScore}/60</span>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-sm text-zinc-500 mb-1">Summary Writing</p>
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-2 bg-zinc-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-500 rounded-full transition-all duration-600"
+                      style={{ width: `${(submitResult.summaryScore / 40) * 100}%` }}
+                    />
+                  </div>
+                  <span className="text-lg font-semibold text-zinc-700">{submitResult.summaryScore}/40</span>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-zinc-100">
+                <p className="text-sm text-zinc-500 mb-1">Total XP Earned</p>
+                <p className="text-3xl font-bold text-indigo-600">+{submitResult.xpEarned} XP</p>
+              </div>
+            </div>
+          </div>
+
+          {submitResult.aiFeedback && (
+            <div className="bg-indigo-50 rounded-2xl p-4 border border-indigo-100 mb-6 text-left">
+              <p className="text-sm font-medium text-indigo-700 mb-2">AI Feedback</p>
+              <p className="text-sm text-indigo-600">{submitResult.aiFeedback}</p>
+            </div>
+          )}
+
+          <button
+            onClick={handleBack}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-6 py-4 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98]"
+          >
+            Continue to Dashboard
           </button>
         </div>
       </div>
@@ -90,8 +180,9 @@ export default function LessonPage() {
         <div className="max-w-2xl mx-auto px-4 md:px-6 py-4">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => navigate('/dashboard')}
+              onClick={handleBack}
               className="p-2 rounded-full hover:bg-zinc-100 transition-colors duration-150"
+              aria-label="Go back to dashboard"
             >
               <svg className="w-5 h-5 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -114,18 +205,18 @@ export default function LessonPage() {
             <p className="mt-4 text-lg font-medium text-zinc-700">
               {lesson.generationProgress?.message || 'Generating...'}
             </p>
-            {lesson.generationProgress?.total && (
+            {lesson.generationProgress?.total && lesson.generationProgress?.current && (
               <div className="mt-4 max-w-xs mx-auto">
                 <div className="h-2 bg-zinc-200 rounded-full">
                   <div
                     className="h-full bg-indigo-500 rounded-full transition-all duration-300"
                     style={{
-                      width: `${((lesson.generationProgress?.current || 0) / (lesson.generationProgress?.total || 1)) * 100}%`
+                      width: `${(lesson.generationProgress.current / lesson.generationProgress.total) * 100}%`
                     }}
                   />
                 </div>
                 <p className="mt-2 text-sm text-zinc-500">
-                  {lesson.generationProgress?.current} / {lesson.generationProgress?.total}
+                  {lesson.generationProgress.current} / {lesson.generationProgress.total}
                 </p>
               </div>
             )}

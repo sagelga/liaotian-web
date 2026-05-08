@@ -1,8 +1,17 @@
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../lib/auth';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8787';
+
 export default function Landing() {
   const { login } = useAuth();
+
+  const isLocalhost = window.location.hostname === 'localhost' || 
+                      window.location.hostname === '127.0.0.1';
+
+  const handleDevLogin = () => {
+    window.location.href = `${API_BASE_URL}/auth/dev-login`;
+  };
 
   return (
     <>
@@ -56,6 +65,14 @@ export default function Landing() {
               </svg>
               Sign in with Google
             </button>
+            {isLocalhost && (
+              <button
+                onClick={handleDevLogin}
+                className="mt-4 text-white/60 hover:text-white/80 text-sm underline"
+              >
+                Dev Login (localhost only)
+              </button>
+            )}
           </div>
         </main>
 

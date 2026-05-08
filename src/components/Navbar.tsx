@@ -1,19 +1,60 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
+import { useEffect, useRef, useState } from 'react';
 
 export default function Navbar() {
   const location = useLocation();
   const { user } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const [displayXp, setDisplayXp] = useState(user?.xpTotal || 0);
+  const [isShimmering, setIsShimmering] = useState(false);
+  const prevXpRef = useRef(user?.xpTotal || 0);
+
+  useEffect(() => {
+    const currentXp = user?.xpTotal || 0;
+    if (currentXp !== prevXpRef.current && currentXp > 0) {
+      setIsShimmering(true);
+      const startXp = prevXpRef.current;
+      const endXp = currentXp;
+      const duration = 600;
+      const startTime = performance.now();
+
+      const animate = (currentTime: number) => {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+        setDisplayXp(Math.round(startXp + (endXp - startXp) * easeOut));
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          setTimeout(() => setIsShimmering(false), 900);
+        }
+      };
+
+      requestAnimationFrame(animate);
+      prevXpRef.current = currentXp;
+    }
+  }, [user?.xpTotal]);
 
   const isActive = (path: string) => location.pathname === path;
 
   const xpThreshold = user?.worldLevel === 'A' ? 500 : user?.worldLevel === 'B' ? 1500 : Infinity;
-  const xpPercent = Math.min((user?.xpTotal || 0) / xpThreshold * 100, 100);
+  const xpPercent = Math.min((displayXp) / xpThreshold * 100, 100);
 
   return (
     <header className="sticky top-0 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border-b border-zinc-100 dark:border-zinc-800 z-30">
+      <style>{`
+        @keyframes shimmer {
+          0% { background-position: -200% 0; }
+          100% { background-position: 200% 0; }
+        }
+        .shimmer-animate {
+          background-size: 200% 100%;
+          animation: shimmer 1.5s ease-in-out infinite;
+        }
+      `}</style>
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex items-center justify-between h-14">
           <Link to="/dashboard" className="flex items-center gap-2">
@@ -48,13 +89,18 @@ export default function Navbar() {
 
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-2">
-              <div className="w-24 h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
+              <div className="w-24 h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden relative">
                 <div
-                  className="h-full bg-indigo-500 rounded-full transition-all duration-300"
-                  style={{ width: `${xpPercent}%` }}
+                  className={`h-full rounded-full transition-all duration-300 ${isShimmering ? 'shimmer-animate' : ''}`}
+                  style={{
+                    width: `${xpPercent}%`,
+                    background: isShimmering
+                      ? 'linear-gradient(90deg, #6366f1 0%, #818cf8 25%, #6366f1 50%, #818cf8 75%, #6366f1 100%)'
+                      : 'linear-gradient(90deg, #6366f1, #4f46e5)'
+                  }}
                 />
               </div>
-              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{user?.xpTotal || 0} XP</span>
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{displayXp.toLocaleString()} XP</span>
             </div>
 
             <Link

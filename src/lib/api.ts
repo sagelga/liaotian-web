@@ -22,36 +22,58 @@ function transformKeys<T>(obj: unknown): T {
 }
 
 async function get<T>(endpoint: string, options?: RequestOptions): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method: 'GET',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    },
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }));
-    throw new Error(error.message || `HTTP ${response.status}`);
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+    });
+    if (response.status === 401) {
+      window.location.href = '/';
+      throw new Error('Please sign in to continue.');
+    }
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ message: response.statusText }));
+      throw new Error(error.message || `Request failed (${response.status})`);
+    }
+    return transformKeys<T>(await response.json());
+  } catch (err) {
+    if (err instanceof TypeError && err.message.includes('fetch')) {
+      throw new Error('Network error. Please check your connection.');
+    }
+    throw err;
   }
-  return transformKeys<T>(await response.json());
 }
 
 async function post<T>(endpoint: string, body?: unknown, options?: RequestOptions): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }));
-    throw new Error(error.message || `HTTP ${response.status}`);
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (response.status === 401) {
+      window.location.href = '/';
+      throw new Error('Please sign in to continue.');
+    }
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ message: response.statusText }));
+      throw new Error(error.message || `Request failed (${response.status})`);
+    }
+    return transformKeys<T>(await response.json());
+  } catch (err) {
+    if (err instanceof TypeError && err.message.includes('fetch')) {
+      throw new Error('Network error. Please check your connection.');
+    }
+    throw err;
   }
-  return transformKeys<T>(await response.json());
 }
 
 function toSnakeCase(str: string): string {
@@ -144,6 +166,20 @@ export interface UserPathResponse {
   xpForNextWorld: number | null;
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  displayName: string;
+  worldLevel: 'A' | 'B' | 'C';
+  xpTotal: number;
+  xpForNextWorld: number | null;
+  isCurrentUser: boolean;
+}
+
+export interface LeaderboardResponse {
+  entries: LeaderboardEntry[];
+  currentUserRank: number | null;
+}
+
 export interface LessonSubmitResponse {
   mcScore: number;
   summaryScore: number;
@@ -213,15 +249,26 @@ export interface AssessmentSubmitResponse {
   };
 }
 
-export const auth = {
-  google: () => get<{ user: User }>('/auth/google'),
-  callback: () => get<{ user: User }>('/auth/google/callback'),
-  logout: () => post('/auth/logout'),
-};
+export interface LeaderboardEntry {
+  rank: number;
+  displayName: string;
+  avatarUrl: string | null;
+  worldLevel: 'A' | 'B' | 'C';
+  xpTotal: number;
+}
+
+export interface LeaderboardResponse {
+  entries: LeaderboardEntry[];
+  userRank?: {
+    rank: number;
+    xpTotal: number;
+  };
+}
 
 export const user = {
   me: () => get<User>('/api/user/me'),
   path: () => get<UserPathResponse>('/api/user/path'),
+  leaderboard: () => get<LeaderboardResponse>('/api/leaderboard'),
 };
 
 export const assessment = {

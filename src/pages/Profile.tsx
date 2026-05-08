@@ -13,6 +13,9 @@ export default function Profile() {
   const [profile, setProfile] = useState<User | null>(null)
   const [progress, setProgress] = useState<UserPathResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  const [avatarLoading, setAvatarLoading] = useState(false)
+  const [avatarError, setAvatarError] = useState(false)
+  const [contentVisible, setContentVisible] = useState(false)
 
   useEffect(() => {
     async function fetchProfile() {
@@ -23,6 +26,7 @@ export default function Profile() {
         ])
         setProfile(profileData)
         setProgress(pathData)
+        setTimeout(() => setContentVisible(true), 50)
       } catch (error) {
         console.error('Failed to fetch profile:', error)
         showToast('error', 'Failed to load profile')
@@ -67,7 +71,7 @@ export default function Profile() {
 
         <main className="max-w-md mx-auto px-4 md:px-6 py-6 space-y-6">
           <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-6 border border-zinc-100 dark:border-zinc-800 text-center">
-            <div className="w-20 h-20 rounded-full bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto mb-4" />
+            <div className="w-28 h-28 rounded-full bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto mb-4" />
             <div className="h-6 w-32 bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto mb-2 rounded" />
             <div className="h-4 w-40 bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto mb-4 rounded" />
             <div className="h-8 w-20 bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto rounded-full" />
@@ -87,6 +91,7 @@ export default function Profile() {
   const worldLevel = user?.worldLevel || 'A'
   const displayName = user?.displayName || 'User'
   const email = user?.email || ''
+  const avatarUrl = user?.avatarUrl || null
   const xpTotal = progress?.xpTotal || user?.xpTotal || 0
 
   const completedLessons = progress?.lessons.filter(l => l.isCompleted).length || 0
@@ -104,11 +109,34 @@ export default function Profile() {
       </header>
 
       <main className="max-w-md mx-auto px-4 md:px-6 py-6 space-y-6">
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-6 border border-zinc-100 dark:border-zinc-800 text-center">
-          <div className="w-20 h-20 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">
-              {displayName.charAt(0).toUpperCase()}
-            </span>
+        <div className={`bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-6 border border-zinc-100 dark:border-zinc-800 text-center transition-opacity duration-500 ${contentVisible ? 'opacity-100' : 'opacity-0'}`}>
+          <div className="relative inline-block mb-4">
+            <div className="w-28 h-28 rounded-full ring-4 ring-indigo-100 dark:ring-indigo-900/50 ring-offset-4 ring-offset-white dark:ring-offset-zinc-900 bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center overflow-hidden">
+              {avatarUrl && !avatarError ? (
+                <>
+                  {avatarLoading && (
+                    <div className="absolute inset-0 bg-zinc-200 dark:bg-zinc-700 animate-pulse rounded-full z-10" />
+                  )}
+                  <img
+                    src={avatarUrl}
+                    alt={displayName}
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${avatarLoading ? 'opacity-0' : 'opacity-100'}`}
+                    onLoad={() => setAvatarLoading(false)}
+                    onError={() => { setAvatarError(true); setAvatarLoading(false) }}
+                  />
+                </>
+              ) : (
+                <span className="text-4xl font-bold text-indigo-600 dark:text-indigo-400">
+                  {displayName.charAt(0).toUpperCase()}
+                </span>
+              )}
+            </div>
+            <div className="absolute bottom-1 right-1 w-9 h-9 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-md ring-2 ring-indigo-100 dark:ring-indigo-900/50">
+              <svg className="w-4 h-4 text-zinc-500 dark:text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
           </div>
 
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">{displayName}</h2>

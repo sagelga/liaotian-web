@@ -4,6 +4,8 @@ import { lessons as lessonsApi, Lesson } from '../lib/api'
 import AudioPlayer from '../components/AudioPlayer'
 import { useToast } from '../components/Toast'
 
+type GenerationStatus = 'idle' | 'generating_script' | 'generating_audio' | 'ready' | 'complete' | 'error';
+
 type SubmitResult = {
   mcScore: number
   summaryScore: number
@@ -13,6 +15,9 @@ type SubmitResult = {
   isCompleted: boolean
   worldUnlocked?: 'B' | 'C'
 }
+
+const RETRY_DELAYS = [1000, 2000, 4000];
+const MAX_RETRIES = 3;
 
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>()
@@ -27,21 +32,50 @@ export default function LessonPage() {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitResult, setSubmitResult] = useState<SubmitResult | null>(null)
+  const [retryCount, setRetryCount] = useState(0)
+  const [isRetrying, setIsRetrying] = useState(false)
+  const [generationError, setGenerationError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const fetchLesson = useCallback((retryAttempt = 0) => {
     if (!id) return
 
     setLoading(true)
+    setGenerationError(null)
     lessonsApi.get(id)
       .then((data) => {
         setLesson(data)
         setLoading(false)
       })
       .catch((err) => {
-        showToast('error', err.message || 'Failed to load lesson')
-        setLoading(false)
+        if (retryAttempt < MAX_RETRIES && isRetrying) {
+          const delay = RETRY_DELAYS[retryAttempt] || RETRY_DELAYS[RETRY_DELAYS.length - 1];
+          setTimeout(() => {
+            fetchLesson(retryAttempt + 1);
+          }, delay);
+        } else {
+          showToast('error', err.message || 'Failed to load lesson')
+          setLoading(false)
+          if (!isRetrying) {
+            setGenerationError(err.message || 'Failed to load lesson');
+          }
+        }
       })
-  }, [id, showToast])
+  }, [id, showToast, isRetrying]);
+
+  useEffect(() => {
+    fetchLesson();
+  }, [fetchLesson]);
+
+  const handleRetry = useCallback(() => {
+    if (retryCount >= MAX_RETRIES) {
+      setGenerationError('Maximum retries reached. Please try again later or check your API configuration.');
+      return;
+    }
+    setIsRetrying(true);
+    setRetryCount(prev => prev + 1);
+    setGenerationError(null);
+    fetchLesson(retryCount);
+  }, [retryCount, fetchLesson]);
 
   const handleAudioEnded = useCallback(() => {
     setAudioCompleted(true)
@@ -68,14 +102,22 @@ export default function LessonPage() {
       })
   }, [id, lesson, selectedAnswers, summaryText, showToast])
 
-  const isGenerating = lesson?.generationProgress?.status === 'generating_script' ||
-    lesson?.generationProgress?.status === 'generating_audio'
+  const getGenerationStatus = (): GenerationStatus => {
+    return lesson?.generationProgress?.status || 'idle';
+  };
+
+  const isGenerating = getGenerationStatus() === 'generating_script' ||
+    getGenerationStatus() === 'generating_audio';
+
+  const isError = !!generationError;
 
   const handleBack = () => {
     if (submitResult) {
       navigate('/dashboard', {
         state: {
-          xpEarned: submitResult.xpEarned
+          xpEarned: submitResult.xpEarned,
+          newTotal: submitResult.totalXp,
+          worldUnlocked: submitResult.worldUnlocked,
         }
       })
     } else {
@@ -204,36 +246,123 @@ export default function LessonPage() {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 md:px-6 py-6 space-y-6">
-        {isGenerating ? (
+        {isGenerating && (
           <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-card p-8 border border-zinc-100 dark:border-zinc-800 text-center">
-            <svg className="w-12 h-12 text-indigo-600 dark:text-indigo-400 animate-spin mx-auto" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-            </svg>
-            <p className="mt-4 text-lg font-medium text-zinc-700 dark:text-zinc-300">
-              {lesson.generationProgress?.message || 'Generating...'}
+            <div className="flex items-center justify-center gap-3 mb-4">
+              <svg className="w-8 h-8 text-indigo-600 dark:text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+              <span className="text-2xl">🎧</span>
+            </div>
+            <p className="text-lg font-medium text-zinc-700 dark:text-zinc-300">
+              {lesson.generationProgress?.status === 'generating_script' 
+                ? 'Generating conversation script...'
+                : lesson.generationProgress?.status === 'generating_audio'
+                  ? 'Creating audio tracks...'
+                  : lesson.generationProgress?.message || 'Generating...'}
             </p>
-            {lesson.generationProgress?.total && lesson.generationProgress?.current && (
-              <div className="mt-4 max-w-xs mx-auto">
-                <div className="h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full">
+            {lesson.generationProgress?.total && lesson.generationProgress?.current !== undefined ? (
+              <div className="mt-6 max-w-sm mx-auto">
+                <div className="flex justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+                  <span>Step {lesson.generationProgress.current} of {lesson.generationProgress.total}</span>
+                  {lesson.generationProgress.current === 1 && <span>Script Generation</span>}
+                  {lesson.generationProgress.current === 2 && <span>Audio Synthesis</span>}
+                </div>
+                <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-indigo-500 rounded-full transition-all duration-300"
+                    className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-500"
                     style={{
                       width: `${(lesson.generationProgress.current / lesson.generationProgress.total) * 100}%`
                     }}
                   />
                 </div>
-                <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                  {lesson.generationProgress.current} / {lesson.generationProgress.total}
+                <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                  This may take a few moments...
                 </p>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                Please wait while we prepare your lesson.
+              </p>
+            )}
+          </div>
+        )}
+
+        {isError && !isGenerating && (
+          <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-card p-8 border border-red-200 dark:border-red-800/50 text-center">
+            <div className="w-16 h-16 mx-auto bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-4">
+              <svg className="w-8 h-8 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
+              {retryCount >= MAX_RETRIES ? 'Generation Unavailable' : 'Something went wrong'}
+            </h3>
+            <p className="text-zinc-600 dark:text-zinc-400 mb-6 max-w-sm mx-auto">
+              {generationError || lesson.generationProgress?.message || 'Failed to generate lesson audio. Please try again.'}
+            </p>
+            {retryCount < MAX_RETRIES ? (
+              <div className="space-y-3">
+                <button
+                  onClick={handleRetry}
+                  disabled={isRetrying}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-zinc-400 text-white font-semibold rounded-xl shadow-sm hover:shadow-md transition-all duration-150"
+                >
+                  {isRetrying ? (
+                    <>
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Retrying...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                      Try Again
+                    </>
+                  )}
+                </button>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Attempt {retryCount + 1} of {MAX_RETRIES} (exponential backoff)
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  If this persists, check your API configuration.
+                </p>
+                <button
+                  onClick={() => {
+                    setRetryCount(0);
+                    setIsRetrying(false);
+                    setGenerationError(null);
+                    fetchLesson();
+                  }}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm hover:shadow-md transition-all duration-150"
+                >
+                  Start Fresh
+                </button>
               </div>
             )}
           </div>
-        ) : !lesson.audioUrl ? (
+        )}
+
+        {!isGenerating && !isError && !lesson.audioUrl && getGenerationStatus() === 'idle' && (
           <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-card p-8 border border-zinc-100 dark:border-zinc-800 text-center">
+            <div className="w-16 h-16 mx-auto bg-zinc-100 dark:bg-zinc-800 rounded-full flex items-center justify-center mb-4">
+              <svg className="w-8 h-8 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
             <p className="text-zinc-600 dark:text-zinc-400">Audio not available for this lesson.</p>
           </div>
-        ) : (
+        )}
+
+        {!isGenerating && !isError && lesson.audioUrl && (
           <>
             <div className="text-center mb-2">
               <p className="text-sm text-zinc-500 dark:text-zinc-400">Listen to the conversation</p>
@@ -291,7 +420,8 @@ export default function LessonPage() {
                     value={summaryText}
                     onChange={(e) => setSummaryText(e.target.value.slice(0, 500))}
                     placeholder="Type your summary here..."
-                    className="w-full h-32 p-4 rounded-xl border-2 border-zinc-200 dark:border-zinc-700 text-base text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all duration-150 resize-none bg-white dark:bg-zinc-900"
+                    disabled={isGenerating}
+                    className="w-full h-32 p-4 rounded-xl border-2 border-zinc-200 dark:border-zinc-700 text-base text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all duration-150 resize-none bg-white dark:bg-zinc-900 disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                   <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2 text-right">
                     {summaryText.length} / 500
@@ -300,10 +430,10 @@ export default function LessonPage() {
 
                 <button
                   onClick={handleSubmit}
-                  disabled={isSubmitted || submitting}
+                  disabled={isSubmitted || submitting || isGenerating}
                   className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-zinc-300 dark:disabled:bg-zinc-700 text-white font-semibold rounded-xl px-5 py-3 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98]"
                 >
-                  {submitting ? 'Submitting...' : isSubmitted ? 'Submitted' : 'Submit Lesson'}
+                  {submitting ? 'Submitting...' : isSubmitted ? 'Submitted' : isGenerating ? 'Preparing...' : 'Submit Lesson'}
                 </button>
               </div>
             )}

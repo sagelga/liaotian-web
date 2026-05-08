@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { assessment, type AssessmentQuestion, type AssessmentSessionResponse, type AssessmentSubmitResponse } from "../lib/api";
+import { useToast } from "../components/Toast";
 
 interface QuizState {
   sessionId: string | null;
@@ -36,6 +37,7 @@ const worldColors = {
 
 export default function Assessment() {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [pageState, setPageState] = useState<PageState>("loading");
   const [quizState, setQuizState] = useState<QuizState>({
     sessionId: null,
@@ -95,7 +97,10 @@ export default function Assessment() {
           setPageState("start");
         }
       })
-      .catch(() => setPageState("start"));
+      .catch((err) => {
+        showToast('error', err.message || 'Failed to load session. Please try again.');
+        setPageState("start");
+      })
   }, []);
 
   useEffect(() => {
@@ -131,10 +136,11 @@ export default function Assessment() {
         lastCorrectAnswer: null,
       });
       setPageState("quiz");
-    } catch {
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to start assessment. Please try again.');
       setPageState("start");
     }
-  }, []);
+  }, [showToast]);
 
   const resumeQuiz = useCallback(async () => {
     try {
@@ -147,10 +153,11 @@ export default function Assessment() {
         currentQuestionIndex: prev.answers.length,
       }));
       setPageState("quiz");
-    } catch {
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to resume assessment. Please try again.');
       setPageState("start");
     }
-  }, []);
+  }, [showToast]);
 
   const handleAnswer = useCallback(async (answerIndex: number) => {
     if (!quizState.currentQuestion || quizState.showingFeedback || !quizState.sessionId) return;
@@ -163,7 +170,8 @@ export default function Assessment() {
     let response;
     try {
       response = await assessment.answer({ questionId, answerIndex, idempotencyKey });
-    } catch {
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to submit answer. Please try again.');
       setQuizState(prev => ({ ...prev, showingFeedback: false }));
       return;
     }
@@ -195,7 +203,7 @@ export default function Assessment() {
         showingFeedback: false,
       }));
     }
-  }, [quizState.currentQuestion, quizState.showingFeedback, quizState.sessionId, quizState.currentQuestionIndex, autoAdvance, reducedMotion]);
+  }, [quizState.currentQuestion, quizState.showingFeedback, quizState.sessionId, quizState.currentQuestionIndex, autoAdvance, reducedMotion, showToast]);
 
   const submitAssessment = useCallback(async () => {
     try {
@@ -203,10 +211,11 @@ export default function Assessment() {
       setSubmitResult(result);
       setQuizState(prev => ({ ...prev, isComplete: true }));
       setPageState("complete");
-    } catch {
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to submit assessment. Please try again.');
       setPageState("start");
     }
-  }, []);
+  }, [showToast]);
 
   const toggleAutoAdvance = useCallback(() => {
     const newValue = !autoAdvance;

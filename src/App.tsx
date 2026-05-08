@@ -9,6 +9,7 @@ import Assessment from './pages/Assessment';
 import Dashboard from './pages/Dashboard';
 import Lesson from './pages/Lesson';
 import Profile from './pages/Profile';
+import Leaderboard from './pages/Leaderboard';
 import type { ReactNode } from 'react';
 
 function AuthenticatedLayout({ children }: { children: ReactNode }) {
@@ -37,10 +38,11 @@ export default function App() {
           <ToastProvider>
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/assessment" element={<Assessment />} />
+              <Route path="/assessment" element={<ProtectedRoute><Assessment /></ProtectedRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/lesson/:id" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+              <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
             </Routes>
           </ToastProvider>
         </AuthProvider>

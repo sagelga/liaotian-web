@@ -1,123 +1,464 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { assessment, type AssessmentQuestion, type AssessmentSessionResponse, type AssessmentSubmitResponse } from "../lib/api";
 
-const mockQuestion = {
-  chineseWord: "学习",
-  options: ["Study/Learn", "Work", "Rest", "Play"],
+interface QuizState {
+  sessionId: string | null;
+  currentQuestionIndex: number;
+  currentQuestion: AssessmentQuestion | null;
+  answers: { questionId: string; answerIndex: number | null; isCorrect: boolean; difficulty: number }[];
+  currentDifficulty: number;
+  isComplete: boolean;
+  showingFeedback: boolean;
+  lastAnswerCorrect: boolean | null;
+  lastCorrectAnswer: number | null;
+}
+
+type PageState = "loading" | "start" | "resume" | "quiz" | "complete" | "blocked";
+
+const TOTAL_QUESTIONS = 20;
+const FEEDBACK_DURATION = 1200;
+
+const difficultyLabels: Record<number, { label: string; level: string }> = {
+  1: { label: "Beginner", level: "Level 1 of 6" },
+  2: { label: "Beginner", level: "Level 2 of 6" },
+  3: { label: "Elementary", level: "Level 3 of 6" },
+  4: { label: "Elementary", level: "Level 4 of 6" },
+  5: { label: "Pre-Intermediate", level: "Level 5 of 6" },
+  6: { label: "Pre-Intermediate", level: "Level 6 of 6" },
+};
+
+const worldColors = {
+  A: { bg: "bg-emerald-500", text: "text-emerald-600", bgLight: "bg-emerald-100", borderLight: "border-emerald-200" },
+  B: { bg: "bg-sky-500", text: "text-sky-600", bgLight: "bg-sky-100", borderLight: "border-sky-200" },
+  C: { bg: "bg-violet-500", text: "text-violet-600", bgLight: "bg-violet-100", borderLight: "border-violet-200" },
 };
 
 export default function Assessment() {
-  const [currentQuestion, setCurrentQuestion] = useState(1);
-  const [totalQuestions] = useState(20);
-  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [isComplete, setIsComplete] = useState(false);
-  const [assignedWorld] = useState<"A" | "B" | "C">("B");
+  const navigate = useNavigate();
+  const [pageState, setPageState] = useState<PageState>("loading");
+  const [quizState, setQuizState] = useState<QuizState>({
+    sessionId: null,
+    currentQuestionIndex: 0,
+    currentQuestion: null,
+    answers: [],
+    currentDifficulty: 2,
+    isComplete: false,
+    showingFeedback: false,
+    lastAnswerCorrect: null,
+    lastCorrectAnswer: null,
+  });
+  const [submitResult, setSubmitResult] = useState<AssessmentSubmitResponse | null>(null);
+  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const firstButtonRef = useRef<HTMLButtonElement>(null);
 
-  const progress = (currentQuestion / totalQuestions) * 100;
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mediaQuery.matches);
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mediaQuery.addEventListener("change", handler);
 
-  const handleAnswer = (answer: string) => {
-    setSelectedAnswer(answer);
-    setTimeout(() => {
-      if (currentQuestion < totalQuestions) {
-        setCurrentQuestion((prev) => prev + 1);
-        setSelectedAnswer(null);
-      } else {
-        setIsComplete(true);
-      }
-    }, 800);
-  };
+    const stored = localStorage.getItem("assessmentAutoAdvance");
+    if (stored !== null) setAutoAdvance(stored === "true");
 
-  const worldColors = {
-    A: "bg-emerald-500",
-    B: "bg-sky-500",
-    C: "bg-violet-500",
-  };
+    return () => mediaQuery.removeEventListener("change", handler);
+  }, []);
 
-  const worldBadgeColors = {
-    A: "bg-emerald-100 text-emerald-700 border-emerald-200",
-    B: "bg-sky-100 text-sky-700 border-sky-200",
-    C: "bg-violet-100 text-violet-700 border-violet-200",
-  };
+  useEffect(() => {
+    assessment.getSession()
+      .then((session: AssessmentSessionResponse) => {
+        if (session.isComplete) {
+          setPageState("start");
+        } else if (session.answers.length > 0) {
+          setQuizState({
+            sessionId: session.sessionId,
+            currentQuestionIndex: session.currentQuestionIndex,
+            currentQuestion: null,
+            answers: session.answers,
+            currentDifficulty: session.currentDifficulty,
+            isComplete: false,
+            showingFeedback: false,
+            lastAnswerCorrect: null,
+            lastCorrectAnswer: null,
+          });
+          setPageState("resume");
+        } else {
+          startAssessment();
+        }
+      })
+      .catch(() => startAssessment());
+  }, []);
 
-  if (isComplete) {
+  const startAssessment = useCallback(async () => {
+    try {
+      const response = await assessment.start();
+      setQuizState({
+        sessionId: response.sessionId,
+        currentQuestionIndex: 0,
+        currentQuestion: response.firstQuestion,
+        answers: [],
+        currentDifficulty: response.currentDifficulty,
+        isComplete: false,
+        showingFeedback: false,
+        lastAnswerCorrect: null,
+        lastCorrectAnswer: null,
+      });
+      setPageState("quiz");
+    } catch {
+      setPageState("start");
+    }
+  }, []);
+
+  const resumeQuiz = useCallback(async () => {
+    try {
+      const response = await assessment.start();
+      setQuizState(prev => ({
+        ...prev,
+        sessionId: response.sessionId,
+        currentQuestion: response.firstQuestion,
+        currentDifficulty: response.currentDifficulty,
+        currentQuestionIndex: prev.answers.length,
+      }));
+      setPageState("quiz");
+    } catch {
+      setPageState("start");
+    }
+  }, []);
+
+  const handleAnswer = useCallback(async (answerIndex: number) => {
+    if (!quizState.currentQuestion || quizState.showingFeedback || !quizState.sessionId) return;
+
+    const questionId = quizState.currentQuestion.id;
+    const idempotencyKey = `${quizState.sessionId}:${quizState.currentQuestionIndex}`;
+
+    setQuizState(prev => ({ ...prev, showingFeedback: true }));
+
+    let response;
+    try {
+      response = await assessment.answer({ questionId, answerIndex, idempotencyKey });
+    } catch {
+      setQuizState(prev => ({ ...prev, showingFeedback: false }));
+      return;
+    }
+
+    const correct = 'correct' in response ? response.correct : false;
+    const correctAnswer = 'correctAnswer' in response ? response.correctAnswer : 0;
+
+    setQuizState(prev => ({
+      ...prev,
+      lastAnswerCorrect: correct,
+      lastCorrectAnswer: correctAnswer,
+    }));
+
+    const waitTime = autoAdvance || reducedMotion ? FEEDBACK_DURATION : 0;
+
+    if (waitTime > 0) {
+      await new Promise(r => setTimeout(r, waitTime));
+    }
+
+    if ('isComplete' in response && response.isComplete) {
+      submitAssessment();
+    } else {
+      setQuizState(prev => ({
+        ...prev,
+        currentQuestionIndex: prev.currentQuestionIndex + 1,
+        currentQuestion: 'nextQuestion' in response ? response.nextQuestion : null,
+        currentDifficulty: 'currentDifficulty' in response ? response.currentDifficulty : prev.currentDifficulty,
+        answers: [...prev.answers, { questionId, answerIndex, isCorrect: correct, difficulty: prev.currentDifficulty }],
+        showingFeedback: false,
+      }));
+    }
+  }, [quizState.currentQuestion, quizState.showingFeedback, quizState.sessionId, quizState.currentQuestionIndex, autoAdvance, reducedMotion]);
+
+  const submitAssessment = useCallback(async () => {
+    try {
+      const result = await assessment.submit();
+      setSubmitResult(result);
+      setQuizState(prev => ({ ...prev, isComplete: true }));
+      setPageState("complete");
+    } catch {
+      setPageState("start");
+    }
+  }, []);
+
+
+
+  const toggleAutoAdvance = useCallback(() => {
+    const newValue = !autoAdvance;
+    setAutoAdvance(newValue);
+    localStorage.setItem("assessmentAutoAdvance", String(newValue));
+  }, [autoAdvance]);
+
+  if (pageState === "loading") {
     return (
-      <div className="min-h-screen bg-zinc-50 flex items-center justify-center px-4 md:px-6">
-        <div className="max-w-md w-full text-center animate-fade-in">
-          <div className={`w-16 h-16 ${worldColors[assignedWorld]} rounded-full flex items-center justify-center mx-auto mb-6`}>
-            <span className="text-white font-bold text-2xl">W{assignedWorld}</span>
-          </div>
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center">
+        <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4" />
+        <p className="text-zinc-500 text-sm">Finding your perfect level...</p>
+      </div>
+    );
+  }
 
-          <h2 className="text-2xl font-bold text-zinc-900 mb-2">Assessment Complete!</h2>
-          <p className="text-zinc-500 mb-6">
-            You've been placed in World {assignedWorld}
+  if (pageState === "start") {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg className="w-10 h-10 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <h1 className="text-3xl font-bold text-zinc-900 mb-3">Chinese Assessment</h1>
+          <p className="text-zinc-500 mb-8 leading-relaxed">
+            Let's find your perfect starting level. Answer 20 vocabulary questions, and we'll place you in World A, B, or C.
           </p>
-
-          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${worldBadgeColors[assignedWorld]} mb-8`}>
-            <span className="text-xs font-semibold uppercase tracking-wide">
-              World {assignedWorld} {assignedWorld === "A" ? "(Beginner)" : assignedWorld === "B" ? "(Intermediate)" : "(Advanced)"}
-            </span>
-          </div>
-
           <button
-            onClick={() => alert("Go to dashboard")}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-5 py-3 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98]"
+            onClick={startAssessment}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-6 py-4 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98]"
           >
-            Go to Your Lessons
+            Begin Assessment
           </button>
+          <p className="text-xs text-zinc-400 mt-4">Takes about 3-5 minutes</p>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-zinc-50 flex flex-col">
-      <div className="h-1 bg-zinc-200 rounded-full">
-        <div
-          className="h-full bg-indigo-500 rounded-full transition-all duration-300"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <div className="flex-1 flex items-center justify-center px-4 md:px-6 py-8">
-        <div className="max-w-md w-full">
-          <p className="text-sm font-medium text-zinc-400 uppercase tracking-widest text-center mb-4">
-            Question {currentQuestion} of {totalQuestions}
+  if (pageState === "resume") {
+    const answered = quizState.answers.length;
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div className="w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg className="w-10 h-10 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h1 className="text-3xl font-bold text-zinc-900 mb-3">Welcome Back!</h1>
+          <p className="text-zinc-500 mb-2">
+            You've answered <span className="font-semibold text-zinc-700">{answered}</span> of {TOTAL_QUESTIONS} questions.
           </p>
-
-          <div className="bg-white rounded-3xl shadow-elevated p-8 border border-zinc-100">
-            <div className="text-center mb-8">
-              <p className="text-7xl font-bold tracking-tight text-zinc-900 py-8 font-chinese">
-                {mockQuestion.chineseWord}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              {mockQuestion.options.map((option, index) => (
-                <button
-                  key={index}
-                  onClick={() => handleAnswer(option)}
-                  disabled={selectedAnswer !== null}
-                  className={`
-                    p-4 rounded-xl border-2 text-left font-medium text-base leading-snug
-                    transition-all duration-150 min-h-[60px]
-                    ${selectedAnswer === null
-                      ? "bg-white border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/50 cursor-pointer"
-                      : selectedAnswer === option
-                        ? option === "Study/Learn"
-                          ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-                          : "border-red-400 bg-red-50 text-red-900"
-                        : option === "Study/Learn"
-                          ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-                          : "border-zinc-200 opacity-50"
-                    }
-                  `}
-                >
-                  <span className="text-lg font-medium">{option}</span>
-                </button>
-              ))}
-            </div>
+          <p className="text-zinc-500 mb-8">Continue where you left off?</p>
+          <div className="space-y-3">
+            <button
+              onClick={resumeQuiz}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-6 py-4 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98]"
+            >
+              Resume Assessment
+            </button>
+            <button
+              onClick={startAssessment}
+              className="w-full bg-white hover:bg-zinc-50 text-zinc-700 font-semibold rounded-xl px-6 py-4 text-base border border-zinc-200 transition-all duration-150 active:scale-[0.98]"
+            >
+              Start Fresh
+            </button>
           </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  if (pageState === "complete" && submitResult) {
+    const world = submitResult.worldLevel;
+    const colors = worldColors[world];
+    const avgDiff = submitResult.averageDifficulty;
+    const difficultyText = avgDiff <= 2.5 ? "Beginner" : avgDiff <= 4.0 ? "Intermediate" : "Advanced";
+    const breakdown = submitResult.difficultyBreakdown;
+
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div
+            className={`w-24 h-24 ${colors.bg} rounded-full flex items-center justify-center mx-auto mb-6 ${reducedMotion ? '' : 'animate-scale-in'}`}
+            style={reducedMotion ? {} : { animation: "scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)" }}
+          >
+            <span className="text-white font-bold text-4xl">W{world}</span>
+          </div>
+
+          <h1 className="text-3xl font-bold text-zinc-900 mb-2">Assessment Complete!</h1>
+          <p className="text-zinc-500 mb-6">
+            Your score: <span className="font-semibold text-zinc-700">{avgDiff.toFixed(1)}</span> — {difficultyText}
+          </p>
+
+          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${colors.bgLight} ${colors.text} ${colors.borderLight} mb-8`}>
+            <span className="text-sm font-semibold uppercase tracking-wide">
+              World {world} {world === "A" ? "(Beginner)" : world === "B" ? "(Intermediate)" : "(Advanced)"}
+            </span>
+          </div>
+
+          <div className="bg-white rounded-xl border border-zinc-200 p-4 mb-8 text-left">
+            <p className="text-sm font-medium text-zinc-700 mb-2">Question Breakdown</p>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="bg-emerald-50 rounded-lg p-2">
+                <p className="text-xl font-bold text-emerald-600">{breakdown.easy}</p>
+                <p className="text-xs text-emerald-600">Easy</p>
+              </div>
+              <div className="bg-amber-50 rounded-lg p-2">
+                <p className="text-xl font-bold text-amber-600">{breakdown.medium}</p>
+                <p className="text-xs text-amber-600">Medium</p>
+              </div>
+              <div className="bg-red-50 rounded-lg p-2">
+                <p className="text-xl font-bold text-red-600">{breakdown.hard}</p>
+                <p className="text-xs text-red-600">Hard</p>
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-6 py-4 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98]"
+          >
+            Start Learning
+          </button>
+        </div>
+
+        <style>{`
+          @keyframes scaleIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
+  if (pageState === "quiz" && quizState.currentQuestion) {
+    const question = quizState.currentQuestion;
+    const progress = ((quizState.currentQuestionIndex) / TOTAL_QUESTIONS) * 100;
+    const difficultyInfo = difficultyLabels[quizState.currentDifficulty] || difficultyLabels[2];
+    const feedback = quizState.showingFeedback && quizState.lastAnswerCorrect !== null;
+
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col">
+        <div className="px-4 pt-4">
+          <div className="h-1 bg-zinc-200 rounded-full overflow-hidden relative">
+            <div
+              className="absolute inset-y-0 left-0 bg-indigo-500 rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <div className="flex justify-between items-center mt-2">
+            <p className="text-xs font-medium text-zinc-400">
+              Question {quizState.currentQuestionIndex + 1} of {TOTAL_QUESTIONS}
+            </p>
+            <button
+              onClick={toggleAutoAdvance}
+              className="text-xs text-zinc-400 hover:text-zinc-600 flex items-center gap-1"
+            >
+              {autoAdvance ? (
+                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v4.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V7z" /></svg>
+              ) : (
+                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm0 2a10 10 0 110-20 10 10 0 010 20zm0-4a1 1 0 00-1 1v4.586l-1.293-1.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 15.586V15a1 1 0 00-1-1z" /></svg>
+              )}
+              {autoAdvance ? "Auto" : "Manual"}
+            </button>
+          </div>
+          <div className="flex justify-center gap-1 mt-1">
+            {[5, 10, 15].map(milestone => (
+              <div
+                key={milestone}
+                className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                  quizState.currentQuestionIndex >= milestone ? "bg-indigo-500" : "bg-zinc-300"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 flex items-center justify-center px-4 py-6">
+          <div className="max-w-md w-full">
+            <div className="text-center mb-4">
+              <p className="text-xs font-medium text-zinc-400 uppercase tracking-widest">
+                {difficultyInfo.level} — {difficultyInfo.label}
+              </p>
+            </div>
+
+            <div className="bg-white rounded-3xl shadow-elevated p-6 md:p-8 border border-zinc-100 mb-4">
+              <div className="text-center mb-6">
+                <p className="text-6xl md:text-7xl font-bold tracking-tight text-zinc-900 py-4 font-chinese">
+                  {question.chineseWord}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {question.options.map((option, index) => {
+                  const showCorrect = feedback && index === quizState.lastCorrectAnswer;
+
+                  return (
+                    <button
+                      key={index}
+                      ref={index === 0 ? firstButtonRef : undefined}
+                      onClick={() => !feedback && handleAnswer(index)}
+                      disabled={feedback}
+                      className={`
+                        p-4 rounded-xl border-2 text-left font-medium text-base leading-snug
+                        transition-all duration-150 min-h-[56px] sm:min-h-[64px]
+                        ${feedback
+                          ? showCorrect
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                            : index === quizState.lastCorrectAnswer
+                              ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+                              : "border-zinc-200 bg-zinc-50 opacity-60"
+                          : "bg-white border-zinc-200 hover:border-indigo-300 hover:bg-indigo-50/50 cursor-pointer"
+                        }
+                      `}
+                    >
+                      <span className="text-base md:text-lg font-medium">{option}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+
+            </div>
+
+            {feedback && (
+              <div
+                ref={feedbackRef}
+                className={`fixed inset-0 flex items-end md:items-center justify-center pointer-events-none px-4 pb-4 md:pb-0`}
+              >
+                <div
+                  className={`rounded-2xl p-4 md:p-6 text-center max-w-sm w-full pointer-events-auto ${
+                    quizState.lastAnswerCorrect ? "bg-emerald-500 text-white" : "bg-red-500 text-white"
+                  }`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="flex items-center justify-center gap-2 mb-1">
+                    {quizState.lastAnswerCorrect ? (
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                    ) : (
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    )}
+                    <span className="font-semibold text-lg">
+                      {quizState.lastAnswerCorrect ? "Correct!" : "Wrong"}
+                    </span>
+                  </div>
+                  {!quizState.lastAnswerCorrect && quizState.lastCorrectAnswer !== null && (
+                    <p className="text-sm text-white/90">
+                      The answer was: {question.options[quizState.lastCorrectAnswer]}
+                    </p>
+                  )}
+                  {quizState.currentQuestionIndex >= 5 && (
+                    <p className="text-xs text-white/80 mt-2">
+                      {quizState.currentDifficulty > (quizState.answers[quizState.answers.length - 1]?.difficulty || 2)
+                        ? "Getting harder!"
+                        : "Getting easier!"}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
 }

@@ -1,4 +1,15 @@
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../lib/auth';
+
 export default function Landing() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignIn = () => {
+    login();
+    navigate('/assessment');
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-900 relative overflow-hidden">
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -27,7 +38,7 @@ export default function Landing() {
               AI-generated audio conversations, and personalized vocabulary placement.
             </p>
             <button
-              onClick={() => alert("Sign in with Google (stubbed for Phase 7)")}
+              onClick={handleSignIn}
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-8 py-4 text-base shadow-sm hover:shadow-md transition-all duration-150 active:scale-[0.98] w-full md:w-auto"
             >
               Sign in to Get Started

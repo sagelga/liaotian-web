@@ -1,37 +1,54 @@
-const mockLessons = [
-  { id: "1", topic: "Greetings and introductions", isCompleted: true, isUnlocked: true },
-  { id: "2", topic: "Numbers, prices, and money", isCompleted: true, isUnlocked: true },
-  { id: "3", topic: "Ordering food at a restaurant", isCompleted: false, isUnlocked: true },
-  { id: "4", topic: "Asking for directions", isCompleted: false, isUnlocked: false },
-  { id: "5", topic: "Shopping for clothes", isCompleted: false, isUnlocked: false },
-  { id: "6", topic: "Talking about family", isCompleted: false, isUnlocked: false },
-  { id: "7", topic: "Daily routine at home", isCompleted: false, isUnlocked: false },
-  { id: "8", topic: "Talking about the weather", isCompleted: false, isUnlocked: false },
-  { id: "9", topic: "Taking public transportation", isCompleted: false, isUnlocked: false },
-  { id: "10", topic: "First day at a new school", isCompleted: false, isUnlocked: false },
-];
+import { useEffect, useState } from 'react';
+import { user as userApi, type UserPathResponse } from '../lib/api';
+import { useAuth } from '../lib/auth';
 
 export default function Dashboard() {
-  const user = {
-    displayName: "Alex Chen",
-    avatarUrl: null,
-    worldLevel: "A" as const,
-    xpTotal: 320,
-  };
+  const { user: authUser } = useAuth();
+  const [pathData, setPathData] = useState<UserPathResponse | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const xpThreshold = 500;
+  useEffect(() => {
+    async function fetchPath() {
+      try {
+        const data = await userApi.path();
+        setPathData(data);
+      } catch (error) {
+        console.error('Failed to fetch path data:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchPath();
+  }, []);
+
+  const displayName = authUser?.display_name || 'Demo User';
+  const worldLevel = pathData?.currentWorld || 'A';
+  const xpTotal = pathData?.xpTotal || 0;
+  const xpThreshold = pathData?.xpForNextWorld ? xpTotal + pathData.xpForNextWorld : 500;
+  const lessons = pathData?.lessons || [];
   const worldColors = {
     A: "emerald",
     B: "sky",
     C: "violet",
   };
-  const color = worldColors[user.worldLevel];
+  const color = worldColors[worldLevel as keyof typeof worldColors];
 
   const worldBadgeClasses = {
     A: "bg-emerald-100 text-emerald-700 border-emerald-200",
     B: "bg-sky-100 text-sky-700 border-sky-200",
     C: "bg-violet-100 text-violet-700 border-violet-200",
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-zinc-500">Loading your progress...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -41,16 +58,16 @@ export default function Dashboard() {
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
                 <span className="text-indigo-600 font-semibold">
-                  {user.displayName.charAt(0)}
+                  {displayName.charAt(0)}
                 </span>
               </div>
               <div>
-                <p className="font-medium text-zinc-900">{user.displayName}</p>
-                <p className="text-xs text-zinc-500">Level {user.xpTotal} XP</p>
+                <p className="font-medium text-zinc-900">{displayName}</p>
+                <p className="text-xs text-zinc-500">{xpTotal} XP</p>
               </div>
             </div>
-            <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold uppercase tracking-wide ${worldBadgeClasses[user.worldLevel]}`}>
-              World {user.worldLevel}
+            <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold uppercase tracking-wide ${worldBadgeClasses[worldLevel as keyof typeof worldBadgeClasses]}`}>
+              World {worldLevel}
             </div>
           </div>
 
@@ -59,12 +76,12 @@ export default function Dashboard() {
               <div className="h-3 bg-zinc-200 rounded-full overflow-hidden">
                 <div
                   className={`h-full bg-gradient-to-r from-${color}-500 to-${color}-600 rounded-full transition-all duration-600`}
-                  style={{ width: `${(user.xpTotal / xpThreshold) * 100}%` }}
+                  style={{ width: `${(xpTotal / xpThreshold) * 100}%` }}
                 />
               </div>
             </div>
             <span className="text-sm font-semibold text-zinc-600 whitespace-nowrap">
-              {user.xpTotal} / {xpThreshold} XP
+              {xpTotal} / {xpThreshold} XP
             </span>
           </div>
         </div>
@@ -74,8 +91,10 @@ export default function Dashboard() {
         <div className="flex items-center gap-3 mb-6">
           <div className={`w-1 h-12 bg-${color}-500 rounded-full`} />
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">World A</p>
-            <p className="text-lg font-semibold text-zinc-900">Beginner Lessons</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">World {worldLevel}</p>
+            <p className="text-lg font-semibold text-zinc-900">
+              {worldLevel === 'A' ? 'Beginner Lessons' : worldLevel === 'B' ? 'Intermediate Lessons' : 'Advanced Lessons'}
+            </p>
           </div>
         </div>
 
@@ -83,7 +102,7 @@ export default function Dashboard() {
           <div className="absolute left-1/2 transform -translate-x-1/2 w-0.5 h-full bg-zinc-200" />
 
           <div className="space-y-4">
-            {mockLessons.map((lesson, index) => (
+            {lessons.map((lesson, index) => (
               <div
                 key={lesson.id}
                 className={`relative flex items-center ${
@@ -149,7 +168,7 @@ export default function Dashboard() {
                           ? "text-white/80"
                           : "text-zinc-400"
                     }`}>
-                      {lesson.topic}
+                      {lesson.topicName}
                     </p>
                   </div>
                 </div>

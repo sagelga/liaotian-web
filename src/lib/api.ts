@@ -99,6 +99,14 @@ export interface Lesson {
   audioUrl: string | null;
   questions: Question[];
   referenceSummary: string | null;
+  generationProgress?: GenerationProgress;
+}
+
+export interface GenerationProgress {
+  status: 'generating_script' | 'generating_audio' | 'ready' | 'complete';
+  current?: number;
+  total?: number;
+  message?: string;
 }
 
 export interface UserProgress {
@@ -136,24 +144,6 @@ export interface UserPathResponse {
   xpForNextWorld: number | null;
 }
 
-export interface AssessmentStartResponse {
-  sessionId: string;
-  currentDifficulty: number;
-  totalQuestions: number;
-}
-
-export interface AnswerResponse {
-  correct: boolean;
-  correctAnswer: number;
-  nextDifficulty: number;
-  questionNumber: number;
-}
-
-export interface AssessmentSubmitResponse {
-  worldLevel: 'A' | 'B' | 'C';
-  averageDifficulty: number;
-}
-
 export interface LessonSubmitResponse {
   mcScore: number;
   summaryScore: number;
@@ -162,6 +152,65 @@ export interface LessonSubmitResponse {
   aiFeedback: string;
   isCompleted: boolean;
   worldUnlocked?: 'B' | 'C';
+}
+
+export interface AssessmentQuestion {
+  id: string;
+  chineseWord: string;
+  options: string[];
+  difficulty: number;
+}
+
+export interface AssessmentAnswer {
+  questionId: string;
+  answerIndex: number | null;
+  isCorrect: boolean;
+  difficulty: number;
+}
+
+export interface AssessmentSessionResponse {
+  sessionId: string;
+  currentDifficulty: number;
+  totalQuestions: number;
+  currentQuestionIndex: number;
+  answers: AssessmentAnswer[];
+  isComplete: boolean;
+}
+
+export interface AssessmentAnswerResponse {
+  correct: boolean;
+  correctAnswer: number;
+  isComplete: false;
+  currentDifficulty: number;
+  nextQuestion: AssessmentQuestion;
+}
+
+export interface AssessmentCompleteResponse {
+  isComplete: true;
+  totalAnswered: number;
+}
+
+export interface AssessmentStartResponse {
+  sessionId: string;
+  currentDifficulty: number;
+  totalQuestions: number;
+  firstQuestion: AssessmentQuestion;
+}
+
+export interface AssessmentError {
+  code: 'SESSION_NOT_FOUND' | 'SESSION_COMPLETED' | 'ALREADY_COMPLETED_THIS_SESSION' | 'INVALID_QUESTION' | 'RETRY_BLOCKED' | 'NETWORK_ERROR';
+  message: string;
+  retryAfter?: number;
+}
+
+export interface AssessmentSubmitResponse {
+  worldLevel: 'A' | 'B' | 'C';
+  averageDifficulty: number;
+  difficultyBreakdown: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
 }
 
 export const auth = {
@@ -175,20 +224,20 @@ export const user = {
   path: () => get<UserPathResponse>('/api/user/path'),
 };
 
-export interface AssessmentQuestionResponse {
-  id: string;
-  chineseWord: string;
-  englishMeaning: string;
-  wrongAnswers: string[];
-  questionNumber: number;
-  totalQuestions: number;
-}
-
 export const assessment = {
+  getSession: () => get<AssessmentSessionResponse>('/api/assessment/session'),
+
   start: () => post<AssessmentStartResponse>('/api/assessment/start'),
-  nextQuestion: () => get<AssessmentQuestionResponse>('/api/assessment/next-question'),
-  answer: (answer: number, questionId: string) =>
-    post<AnswerResponse>('/api/assessment/answer', toSnakeCaseKeys({ answer, questionId })),
+
+  answer: (data: {
+    questionId: string;
+    answerIndex: number;
+    idempotencyKey: string;
+  }) => post<AssessmentAnswerResponse | AssessmentCompleteResponse>(
+    '/api/assessment/answer',
+    toSnakeCaseKeys(data)
+  ),
+
   submit: () => post<AssessmentSubmitResponse>('/api/assessment/submit'),
 };
 

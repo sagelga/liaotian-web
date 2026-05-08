@@ -58,19 +58,19 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-50">
-        <header className="bg-white border-b border-zinc-100">
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+        <header className="bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800">
           <div className="max-w-md mx-auto px-4 md:px-6 py-4">
-            <h1 className="text-xl font-bold text-zinc-900">Profile</h1>
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Profile</h1>
           </div>
         </header>
 
         <main className="max-w-md mx-auto px-4 md:px-6 py-6 space-y-6">
-          <div className="bg-white rounded-2xl shadow-card p-6 border border-zinc-100 text-center">
-            <div className="w-20 h-20 rounded-full bg-zinc-200 animate-pulse mx-auto mb-4" />
-            <div className="h-6 w-32 bg-zinc-200 animate-pulse mx-auto mb-2 rounded" />
-            <div className="h-4 w-40 bg-zinc-200 animate-pulse mx-auto mb-4 rounded" />
-            <div className="h-8 w-20 bg-zinc-200 animate-pulse mx-auto rounded-full" />
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-6 border border-zinc-100 dark:border-zinc-800 text-center">
+            <div className="w-20 h-20 rounded-full bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto mb-4" />
+            <div className="h-6 w-32 bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto mb-2 rounded" />
+            <div className="h-4 w-40 bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto mb-4 rounded" />
+            <div className="h-8 w-20 bg-zinc-200 dark:bg-zinc-700 animate-pulse mx-auto rounded-full" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -96,23 +96,23 @@ export default function Profile() {
   const xpProgress = Math.min((xpTotal / xpThreshold) * 100, 100)
 
   return (
-    <div className="min-h-screen bg-zinc-50">
-      <header className="bg-white border-b border-zinc-100">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
+      <header className="bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800">
         <div className="max-w-md mx-auto px-4 md:px-6 py-4">
-          <h1 className="text-xl font-bold text-zinc-900">Profile</h1>
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Profile</h1>
         </div>
       </header>
 
       <main className="max-w-md mx-auto px-4 md:px-6 py-6 space-y-6">
-        <div className="bg-white rounded-2xl shadow-card p-6 border border-zinc-100 text-center">
-          <div className="w-20 h-20 rounded-full bg-indigo-100 flex items-center justify-center mx-auto mb-4">
-            <span className="text-3xl font-bold text-indigo-600">
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-6 border border-zinc-100 dark:border-zinc-800 text-center">
+          <div className="w-20 h-20 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center mx-auto mb-4">
+            <span className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">
               {displayName.charAt(0).toUpperCase()}
             </span>
           </div>
 
-          <h2 className="text-xl font-bold text-zinc-900 mb-1">{displayName}</h2>
-          <p className="text-sm text-zinc-500 mb-4">{email}</p>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">{displayName}</h2>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">{email}</p>
 
           <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border ${worldBadgeClasses[worldLevel]}`}>
             <span className="text-sm font-semibold uppercase tracking-wide">
@@ -120,18 +120,18 @@ export default function Profile() {
             </span>
           </div>
 
-          <div className="mt-6 pt-6 border-t border-zinc-100">
-            <p className="text-sm text-zinc-500 mb-1">Total XP</p>
-            <p className="text-4xl font-bold text-zinc-900">{xpTotal.toLocaleString()}</p>
+          <div className="mt-6 pt-6 border-t border-zinc-100 dark:border-zinc-800">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-1">Total XP</p>
+            <p className="text-4xl font-bold text-zinc-900 dark:text-zinc-100">{xpTotal.toLocaleString()}</p>
           </div>
 
           {xpThreshold !== Infinity && (
             <div className="mt-4">
-              <div className="flex justify-between text-xs text-zinc-500 mb-1">
+              <div className="flex justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-1">
                 <span>Progress to World {worldLevel === 'A' ? 'B' : 'C'}</span>
                 <span>{xpTotal} / {xpThreshold} XP</span>
               </div>
-              <div className="h-2 bg-zinc-200 rounded-full overflow-hidden">
+              <div className="h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                 <div
                   className={`h-full bg-gradient-to-r from-${worldColors[worldLevel]}-500 to-${worldColors[worldLevel]}-600 rounded-full transition-all duration-600`}
                   style={{ width: `${xpProgress}%` }}
@@ -142,50 +142,50 @@ export default function Profile() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white rounded-2xl shadow-card p-5 border border-zinc-100">
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center mb-3">
-              <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-5 border border-zinc-100 dark:border-zinc-800">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center mb-3">
+              <svg className="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <p className="text-2xl font-bold text-zinc-900 mb-1">{completedLessons}/{totalLessons}</p>
-            <p className="text-xs text-zinc-500">Lessons Completed</p>
+            <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">{completedLessons}/{totalLessons}</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Lessons Completed</p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-card p-5 border border-zinc-100">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center mb-3">
-              <svg className="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-5 border border-zinc-100 dark:border-zinc-800">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center mb-3">
+              <svg className="w-5 h-5 text-amber-500 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <p className="text-2xl font-bold text-zinc-900 mb-1">{worldLevel}</p>
-            <p className="text-xs text-zinc-500">World Level</p>
+            <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">{worldLevel}</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">World Level</p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-card p-5 border border-zinc-100">
-            <div className="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center mb-3">
-              <svg className={`w-5 h-5 text-${worldColors[worldLevel]}-500`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-5 border border-zinc-100 dark:border-zinc-800">
+            <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/50 flex items-center justify-center mb-3">
+              <svg className={`w-5 h-5 text-${worldColors[worldLevel]}-500 dark:text-${worldColors[worldLevel]}-400`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064" />
               </svg>
             </div>
-            <p className="text-2xl font-bold text-zinc-900 mb-1">{worldNames[worldLevel]}</p>
-            <p className="text-xs text-zinc-500">Current Level</p>
+            <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">{worldNames[worldLevel]}</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Current Level</p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-card p-5 border border-zinc-100">
-            <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center mb-3">
-              <svg className="w-5 h-5 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-5 border border-zinc-100 dark:border-zinc-800">
+            <div className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-900/50 flex items-center justify-center mb-3">
+              <svg className="w-5 h-5 text-violet-500 dark:text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
             </div>
-            <p className="text-2xl font-bold text-zinc-900 mb-1">{Math.round(completedLessons / totalLessons * 100)}%</p>
-            <p className="text-xs text-zinc-500">Completion</p>
+            <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">{Math.round(completedLessons / totalLessons * 100)}%</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Completion</p>
           </div>
         </div>
 
         <button
           onClick={handleLogout}
-          className="w-full bg-white border-2 border-zinc-200 hover:bg-zinc-50 text-zinc-800 font-medium rounded-xl px-5 py-3 text-base transition-all duration-150"
+          className="w-full bg-white dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium rounded-xl px-5 py-3 text-base transition-all duration-150"
         >
           Sign Out
         </button>

@@ -60,37 +60,37 @@ export default function Landing() {
           </div>
         </main>
 
-        <section className="bg-white px-4 md:px-6 py-12">
+        <section className="bg-white dark:bg-zinc-900 px-4 md:px-6 py-12">
           <div className="max-w-5xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="text-center">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-100 flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.07 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-semibold text-zinc-900 mb-2">Adaptive Learning</h3>
-                <p className="text-sm text-zinc-500">Vocabulary quiz places you at the perfect difficulty level for your current skill.</p>
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Adaptive Learning</h3>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">Vocabulary quiz places you at the perfect difficulty level for your current skill.</p>
               </div>
 
               <div className="text-center">
-                <div className="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-6 h-6 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-semibold text-zinc-900 mb-2">AI Audio</h3>
-                <p className="text-sm text-zinc-500">Natural Chinese conversations generated with realistic voices for authentic listening practice.</p>
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">AI Audio</h3>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">Natural Chinese conversations generated with realistic voices for authentic listening practice.</p>
               </div>
 
               <div className="text-center">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-semibold text-zinc-900 mb-2">Track Progress</h3>
-                <p className="text-sm text-zinc-500">Earn XP, unlock new worlds, and watch your Chinese comprehension improve over time.</p>
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Track Progress</h3>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">Earn XP, unlock new worlds, and watch your Chinese comprehension improve over time.</p>
               </div>
             </div>
           </div>

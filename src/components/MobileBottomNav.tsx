@@ -6,14 +6,14 @@ export default function MobileBottomNav() {
   const isActive = (path: string) => location.pathname.startsWith(path);
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-zinc-200 md:hidden z-40">
+    <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 md:hidden z-40">
       <div className="flex items-center justify-around h-16">
         <Link
           to="/dashboard"
           className={`flex flex-col items-center justify-center gap-1 px-4 py-2 ${
             isActive('/dashboard')
-              ? 'text-indigo-600'
-              : 'text-zinc-400 hover:text-zinc-600'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'
           }`}
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -26,8 +26,8 @@ export default function MobileBottomNav() {
           to="/dashboard"
           className={`flex flex-col items-center justify-center gap-1 px-4 py-2 ${
             isActive('/lesson')
-              ? 'text-indigo-600'
-              : 'text-zinc-400 hover:text-zinc-600'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'
           }`}
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -40,8 +40,8 @@ export default function MobileBottomNav() {
           to="/profile"
           className={`flex flex-col items-center justify-center gap-1 px-4 py-2 ${
             isActive('/profile')
-              ? 'text-indigo-600'
-              : 'text-zinc-400 hover:text-zinc-600'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'
           }`}
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

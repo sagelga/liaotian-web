@@ -58,9 +58,9 @@ function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
           key={toast.id}
           className={`
             animate-slide-up rounded-2xl px-4 py-3 flex items-center gap-3 shadow-elevated border
-            ${toast.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : ''}
-            ${toast.type === 'error' ? 'bg-red-50 border-red-200 text-red-700' : ''}
-            ${toast.type === 'info' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : ''}
+            ${toast.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/50 dark:border-emerald-700 dark:text-emerald-300' : ''}
+            ${toast.type === 'error' ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/50 dark:border-red-700 dark:text-red-300' : ''}
+            ${toast.type === 'info' ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-900/50 dark:border-indigo-700 dark:text-indigo-300' : ''}
           `}
         >
           {toast.type === 'success' && (

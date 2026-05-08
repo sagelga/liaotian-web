@@ -1,0 +1,203 @@
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8787';
+
+interface RequestOptions {
+  headers?: Record<string, string>;
+}
+
+function toCamelCase(str: string): string {
+  return str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+}
+
+function transformKeys<T>(obj: unknown): T {
+  if (obj === null || obj === undefined) return obj as T;
+  if (Array.isArray(obj)) return obj.map(transformKeys) as T;
+  if (typeof obj === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
+      result[toCamelCase(key)] = transformKeys(value);
+    }
+    return result as T;
+  }
+  return obj as T;
+}
+
+async function get<T>(endpoint: string, options?: RequestOptions): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: response.statusText }));
+    throw new Error(error.message || `HTTP ${response.status}`);
+  }
+  return transformKeys<T>(await response.json());
+}
+
+async function post<T>(endpoint: string, body?: unknown, options?: RequestOptions): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: response.statusText }));
+    throw new Error(error.message || `HTTP ${response.status}`);
+  }
+  return transformKeys<T>(await response.json());
+}
+
+function toSnakeCase(str: string): string {
+  return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+
+function toSnakeCaseKeys(obj: unknown): unknown {
+  if (obj === null || obj === undefined) return obj;
+  if (Array.isArray(obj)) return obj.map(toSnakeCaseKeys);
+  if (typeof obj === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
+      result[toSnakeCase(key)] = toSnakeCaseKeys(value);
+    }
+    return result;
+  }
+  return obj;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  displayName: string;
+  avatarUrl: string | null;
+  worldLevel: 'A' | 'B' | 'C';
+  xpTotal: number;
+  assessmentTakenAt: number | null;
+  createdAt: number;
+}
+
+export interface Question {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface Lesson {
+  id: string;
+  worldLevel: 'A' | 'B' | 'C';
+  orderIndex: number;
+  topicName: string;
+  scenarioPrompt: string;
+  conversationScript: { lines: { speaker: 'A' | 'B'; text: string }[] } | null;
+  audioUrl: string | null;
+  questions: Question[];
+  referenceSummary: string | null;
+}
+
+export interface UserProgress {
+  id: string;
+  userId: string;
+  lessonId: string;
+  isCompleted: boolean;
+  mcScore: number;
+  summaryScore: number;
+  xpEarned: number;
+  summaryText: string | null;
+  aiFeedback: string | null;
+  completedAt: number | null;
+}
+
+export interface VocabularyQuestion {
+  id: string;
+  chineseWord: string;
+  englishMeaning: string;
+  wrongAnswers: string[];
+}
+
+export interface PathLesson {
+  id: string;
+  topicName: string;
+  orderIndex: number;
+  isCompleted: boolean;
+  isUnlocked: boolean;
+}
+
+export interface UserPathResponse {
+  lessons: PathLesson[];
+  currentWorld: 'A' | 'B' | 'C';
+  xpTotal: number;
+  xpForNextWorld: number | null;
+}
+
+export interface AssessmentStartResponse {
+  sessionId: string;
+  currentDifficulty: number;
+  totalQuestions: number;
+}
+
+export interface AnswerResponse {
+  correct: boolean;
+  correctAnswer: number;
+  nextDifficulty: number;
+  questionNumber: number;
+}
+
+export interface AssessmentSubmitResponse {
+  worldLevel: 'A' | 'B' | 'C';
+  averageDifficulty: number;
+}
+
+export interface LessonSubmitResponse {
+  mcScore: number;
+  summaryScore: number;
+  totalXp: number;
+  xpEarned: number;
+  aiFeedback: string;
+  isCompleted: boolean;
+  worldUnlocked?: 'B' | 'C';
+}
+
+export const auth = {
+  google: () => get<{ user: User }>('/auth/google'),
+  callback: () => get<{ user: User }>('/auth/google/callback'),
+  logout: () => post('/auth/logout'),
+};
+
+export const user = {
+  me: () => get<User>('/api/user/me'),
+  path: () => get<UserPathResponse>('/api/user/path'),
+};
+
+export interface AssessmentQuestionResponse {
+  id: string;
+  chineseWord: string;
+  englishMeaning: string;
+  wrongAnswers: string[];
+  questionNumber: number;
+  totalQuestions: number;
+}
+
+export const assessment = {
+  start: () => post<AssessmentStartResponse>('/api/assessment/start'),
+  nextQuestion: () => get<AssessmentQuestionResponse>('/api/assessment/next-question'),
+  answer: (answer: number, questionId: string) =>
+    post<AnswerResponse>('/api/assessment/answer', toSnakeCaseKeys({ answer, questionId })),
+  submit: () => post<AssessmentSubmitResponse>('/api/assessment/submit'),
+};
+
+export const lessons = {
+  get: (id: string) => get<Lesson>(`/api/lessons/${id}`),
+  submit: (id: string, data: { answers: number[]; summary: string }) =>
+    post<LessonSubmitResponse>(`/api/lessons/${id}/submit`, toSnakeCaseKeys({
+      lessonId: id,
+      answers: data.answers,
+      summaryText: data.summary,
+    })),
+};

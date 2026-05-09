@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard';
 import Lesson from './pages/Lesson';
 import Profile from './pages/Profile';
 import Leaderboard from './pages/Leaderboard';
+import Vip from './pages/Vip';
 import type { ReactNode } from 'react';
 
 function AuthenticatedLayout({ children }: { children: ReactNode }) {
@@ -43,6 +44,7 @@ export default function App() {
               <Route path="/lesson/:id" element={<ProtectedRoute><Lesson /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
+              <Route path="/vip" element={<ProtectedRoute><Vip /></ProtectedRoute>} />
             </Routes>
           </ToastProvider>
         </AuthProvider>

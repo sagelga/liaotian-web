@@ -149,6 +149,34 @@ export default function Profile() {
             </span>
           </div>
 
+          <div className="mt-4">
+            {user?.isVip ? (
+              <div className="flex flex-col items-center gap-1.5">
+                <VipBadge size="md" />
+                {user.vipTier && (
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                    {user.vipTier === 'monthly' ? 'Monthly Plan' : user.vipTier === 'quarterly' ? 'Quarterly Plan' : 'Annual Plan'}
+                  </p>
+                )}
+                {user.vipExpiresAt && (
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500">
+                    Expires {new Date(user.vipExpiresAt * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/vip"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-white text-sm font-bold uppercase tracking-wide shadow-sm hover:from-amber-500 hover:to-yellow-600 transition-all"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path fillRule="evenodd" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" clipRule="evenodd" />
+                </svg>
+                Upgrade to VIP
+              </Link>
+            )}
+          </div>
+
           <div className="mt-6 pt-6 border-t border-zinc-100 dark:border-zinc-800">
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-1">Total XP</p>
             <p className="text-4xl font-bold text-zinc-900 dark:text-zinc-100">{xpTotal.toLocaleString()}</p>

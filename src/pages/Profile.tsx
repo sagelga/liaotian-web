@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { user as userApi, type User, type UserPathResponse } from '../lib/api'
 import { useToast } from '../components/Toast'
 import { StatCardSkeleton } from '../components/Skeleton'
+import VipBadge from '../components/VipBadge'
 
 export default function Profile() {
   const { user: authUser, logout } = useAuth()

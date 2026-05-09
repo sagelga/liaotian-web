@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
 import { useEffect, useRef, useState } from 'react';
+import VipBadge from './VipBadge';
 
 export default function Navbar() {
   const location = useLocation();
@@ -85,6 +86,18 @@ export default function Navbar() {
             >
               Profile
             </Link>
+            {!user?.isVip && (
+              <Link
+                to="/vip"
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 ${
+                  isActive('/vip')
+                    ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300'
+                    : 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20'
+                }`}
+              >
+                VIP
+              </Link>
+            )}
           </nav>
 
           <div className="flex items-center gap-3">
@@ -103,14 +116,17 @@ export default function Navbar() {
               <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{displayXp.toLocaleString()} XP</span>
             </div>
 
-            <Link
-              to="/profile"
-              className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center hover:bg-indigo-200 dark:hover:bg-indigo-900 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
-            >
-              <span className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
-                {(user?.displayName || 'U').charAt(0).toUpperCase()}
-              </span>
-            </Link>
+            <div className="flex items-center gap-1.5">
+              {user?.isVip && <VipBadge size="sm" />}
+              <Link
+                to="/profile"
+                className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center hover:bg-indigo-200 dark:hover:bg-indigo-900 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              >
+                <span className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+                  {(user?.displayName || 'U').charAt(0).toUpperCase()}
+                </span>
+              </Link>
+            </div>
 
             <button
               onClick={toggleTheme}

@@ -3,20 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-const mockPathData = {
-  currentWorld: 'A' as const,
-  xpTotal: 150,
-  xpForNextWorld: 350,
-  lessons: [
-    { id: 'lesson-1', topicName: 'Greetings and introductions', orderIndex: 1, isCompleted: true, isUnlocked: true },
-    { id: 'lesson-2', topicName: 'Numbers, prices, and money', orderIndex: 2, isCompleted: false, isUnlocked: true },
-    { id: 'lesson-3', topicName: 'Ordering food at a restaurant', orderIndex: 3, isCompleted: false, isUnlocked: false },
-  ],
-}
-
 vi.mock('../lib/auth', () => ({
   useAuth: () => ({
-    user: { displayName: 'Alice', xpTotal: 150, worldLevel: 'A' as const },
+    user: { displayName: 'Alice', xpTotal: 150, worldLevel: 'A' },
     login: vi.fn(),
     logout: vi.fn(),
     loading: false,
@@ -26,7 +15,16 @@ vi.mock('../lib/auth', () => ({
 
 vi.mock('../lib/api', () => ({
   user: {
-    path: vi.fn().mockResolvedValue(mockPathData),
+    path: vi.fn().mockResolvedValue({
+      currentWorld: 'A',
+      xpTotal: 150,
+      xpForNextWorld: 350,
+      lessons: [
+        { id: 'lesson-1', topicName: 'Greetings and introductions', orderIndex: 1, isCompleted: true, isUnlocked: true },
+        { id: 'lesson-2', topicName: 'Numbers, prices, and money', orderIndex: 2, isCompleted: false, isUnlocked: true },
+        { id: 'lesson-3', topicName: 'Ordering food at a restaurant', orderIndex: 3, isCompleted: false, isUnlocked: false },
+      ],
+    }),
     me: vi.fn(),
   },
   assessment: {},
@@ -75,14 +73,14 @@ describe('Dashboard', () => {
   it('displays the world badge', async () => {
     render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await waitFor(() => {
-      expect(screen.getByText(/World A/i)).toBeDefined()
+      expect(screen.getAllByText(/World A/i).length).toBeGreaterThan(0)
     })
   })
 
   it('shows XP progress', async () => {
     render(<MemoryRouter><Dashboard /></MemoryRouter>)
     await waitFor(() => {
-      expect(screen.getByText(/150/)).toBeDefined()
+      expect(screen.getAllByText(/150/).length).toBeGreaterThan(0)
     })
   })
 

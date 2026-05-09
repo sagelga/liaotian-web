@@ -3,30 +3,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-const mockUser = {
-  id: 'user-1',
-  email: 'alice@example.com',
-  displayName: 'Alice',
-  avatarUrl: null,
-  worldLevel: 'A' as const,
-  xpTotal: 200,
-  assessmentTakenAt: null,
-  createdAt: 1700000000,
-}
-
-const mockPathData = {
-  currentWorld: 'A' as const,
-  xpTotal: 200,
-  xpForNextWorld: 300,
-  lessons: [
-    { id: 'lesson-1', topicName: 'Greetings', orderIndex: 1, isCompleted: true, isUnlocked: true },
-    { id: 'lesson-2', topicName: 'Numbers', orderIndex: 2, isCompleted: false, isUnlocked: true },
-  ],
-}
-
 vi.mock('../lib/auth', () => ({
   useAuth: () => ({
-    user: mockUser,
+    user: {
+      id: 'user-1',
+      email: 'alice@example.com',
+      displayName: 'Alice',
+      avatarUrl: null,
+      worldLevel: 'A',
+      xpTotal: 200,
+      assessmentTakenAt: null,
+      createdAt: 1700000000,
+    },
     login: vi.fn(),
     logout: vi.fn(),
     loading: false,
@@ -36,8 +24,25 @@ vi.mock('../lib/auth', () => ({
 
 vi.mock('../lib/api', () => ({
   user: {
-    me: vi.fn().mockResolvedValue(mockUser),
-    path: vi.fn().mockResolvedValue(mockPathData),
+    me: vi.fn().mockResolvedValue({
+      id: 'user-1',
+      email: 'alice@example.com',
+      displayName: 'Alice',
+      avatarUrl: null,
+      worldLevel: 'A',
+      xpTotal: 200,
+      assessmentTakenAt: null,
+      createdAt: 1700000000,
+    }),
+    path: vi.fn().mockResolvedValue({
+      currentWorld: 'A',
+      xpTotal: 200,
+      xpForNextWorld: 300,
+      lessons: [
+        { id: 'lesson-1', topicName: 'Greetings', orderIndex: 1, isCompleted: true, isUnlocked: true },
+        { id: 'lesson-2', topicName: 'Numbers', orderIndex: 2, isCompleted: false, isUnlocked: true },
+      ],
+    }),
   },
   assessment: {},
   lessons: {},
@@ -92,7 +97,7 @@ describe('Profile page', () => {
     })
   })
 
-  it('displays stats grid with lessons completed', async () => {
+  it('displays stats grid labels', async () => {
     render(<MemoryRouter><Profile /></MemoryRouter>)
     await waitFor(() => {
       expect(screen.getByText('Lessons Completed')).toBeDefined()

@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { user as userApi, type UserPathResponse } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { LessonCardSkeleton } from '../components/Skeleton';
+import VipBadge from '../components/VipBadge';
 import { useToast } from '../components/Toast';
 import WorldUnlockModal from '../components/WorldUnlockModal';
 
@@ -139,8 +140,11 @@ export default function Dashboard() {
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">{displayXp.toLocaleString()} XP</p>
                 </div>
               </div>
-              <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold uppercase tracking-wide ${worldBadgeClasses[worldLevel as keyof typeof worldBadgeClasses]}`}>
-                World {worldLevel}
+              <div className="flex items-center gap-2">
+                <div className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-semibold uppercase tracking-wide ${worldBadgeClasses[worldLevel as keyof typeof worldBadgeClasses]}`}>
+                  World {worldLevel}
+                </div>
+                {authUser?.isVip && <VipBadge size="sm" />}
               </div>
             </div>
 

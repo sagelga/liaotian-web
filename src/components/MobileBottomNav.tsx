@@ -10,7 +10,7 @@ export default function MobileBottomNav() {
       <div className="flex items-center justify-around h-16">
         <Link
           to="/dashboard"
-          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 ${
+          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 min-h-[44px] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
             isActive('/dashboard')
               ? 'text-indigo-600 dark:text-indigo-400'
               : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'
@@ -24,7 +24,7 @@ export default function MobileBottomNav() {
 
         <Link
           to="/dashboard"
-          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 ${
+          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 min-h-[44px] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
             isActive('/lesson')
               ? 'text-indigo-600 dark:text-indigo-400'
               : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'
@@ -38,7 +38,7 @@ export default function MobileBottomNav() {
 
         <Link
           to="/profile"
-          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 ${
+          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 min-h-[44px] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
             isActive('/profile')
               ? 'text-indigo-600 dark:text-indigo-400'
               : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'
@@ -52,7 +52,7 @@ export default function MobileBottomNav() {
 
         <Link
           to="/leaderboard"
-          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 ${
+          className={`flex flex-col items-center justify-center gap-1 px-4 py-2 min-h-[44px] focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
             isActive('/leaderboard')
               ? 'text-indigo-600 dark:text-indigo-400'
               : 'text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'

@@ -102,6 +102,9 @@ export interface User {
   xpTotal: number;
   assessmentTakenAt: number | null;
   createdAt: number;
+  isVip: boolean;
+  vipExpiresAt: number | null;
+  vipTier: 'monthly' | 'quarterly' | 'annual' | null;
 }
 
 export interface Question {

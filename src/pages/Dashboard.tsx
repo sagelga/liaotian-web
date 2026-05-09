@@ -95,6 +95,12 @@ export default function Dashboard() {
     C: "bg-violet-100 text-violet-700 border-violet-200 dark:bg-violet-900/40 dark:text-violet-300 dark:border-violet-800",
   };
 
+  const worldNodeClasses = {
+    A: "bg-emerald-500 dark:bg-emerald-600 border-emerald-600 dark:border-emerald-500 text-white",
+    B: "bg-sky-500 dark:bg-sky-600 border-sky-600 dark:border-sky-500 text-white",
+    C: "bg-violet-500 dark:bg-violet-600 border-violet-600 dark:border-violet-500 text-white",
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 py-6">
@@ -145,8 +151,8 @@ export default function Dashboard() {
               <div className="flex-1">
                 <div className="h-3 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                   <div
-                    className={`h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full ${animatingXp ? '' : 'transition-all duration-600'} group-hover:from-emerald-400 group-hover:to-emerald-500`}
-                    style={{ width: `${Math.min((displayXp / xpThreshold) * 100, 100)}%` }}
+                    className={`h-full bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-full group-hover:from-indigo-400 group-hover:to-indigo-500`}
+                    style={{ width: `${Math.min((displayXp / xpThreshold) * 100, 100)}%`, transition: animatingXp ? 'none' : 'width 600ms ease-out' }}
                   />
                 </div>
               </div>
@@ -204,7 +210,7 @@ export default function Dashboard() {
                         ${lesson.isCompleted
                           ? "bg-white dark:bg-zinc-900 border-emerald-400 dark:border-emerald-600 cursor-pointer hover:scale-[1.02] hover:shadow-lg active:scale-[0.98]"
                           : lesson.isUnlocked
-                            ? "bg-emerald-500 dark:bg-emerald-600 border-emerald-600 dark:border-emerald-500 text-white cursor-pointer hover:scale-[1.02] hover:shadow-lg active:scale-[0.98]"
+                            ? `${worldNodeClasses[worldLevel as keyof typeof worldNodeClasses]} cursor-pointer hover:scale-[1.02] hover:shadow-lg active:scale-[0.98]`
                             : "bg-zinc-100 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 cursor-not-allowed opacity-60"
                         }
                       `}

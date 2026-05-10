@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { lessons as lessonsApi, Lesson } from '../lib/api'
+import { lessons as lessonsApi, Lesson, energy as energyApi } from '../lib/api'
 import AudioPlayer from '../components/AudioPlayer'
 import { useToast } from '../components/Toast'
+import LowEnergyModal from '../components/LowEnergyModal'
 
 type GenerationStatus = 'idle' | 'generating_script' | 'generating_audio' | 'ready' | 'complete' | 'error';
 
@@ -35,6 +36,9 @@ export default function LessonPage() {
   const [retryCount, setRetryCount] = useState(0)
   const [isRetrying, setIsRetrying] = useState(false)
   const [generationError, setGenerationError] = useState<string | null>(null)
+  const [energyBalance, setEnergyBalance] = useState<number | null>(null)
+  const [showLowEnergy, setShowLowEnergy] = useState(false)
+  const [pendingLessonCost, setPendingLessonCost] = useState<number | null>(null)
 
   const fetchLesson = useCallback((retryAttempt = 0) => {
     if (!id) return
@@ -66,6 +70,12 @@ export default function LessonPage() {
     fetchLesson();
   }, [fetchLesson]);
 
+  useEffect(() => {
+    energyApi.getStatus()
+      .then(status => setEnergyBalance(status.energyBalance))
+      .catch(console.error)
+  }, [])
+
   const handleRetry = useCallback(() => {
     if (retryCount >= MAX_RETRIES) {
       setGenerationError('Maximum retries reached. Please try again later or check your API configuration.');
@@ -81,8 +91,36 @@ export default function LessonPage() {
     setAudioCompleted(true)
   }, [])
 
+  const handleAnswerSelect = useCallback(async (questionIndex: number, selectedAnswer: number) => {
+    const isCorrect = lesson?.questions[questionIndex]?.correctIndex === selectedAnswer
+    setSelectedAnswers(prev => ({ ...prev, [questionIndex]: selectedAnswer }))
+
+    if (!isCorrect && id) {
+      try {
+        const result = await lessonsApi.submitMcAnswer(id, questionIndex, selectedAnswer)
+        if (result.energyDeducted > 0) {
+          setEnergyBalance(result.newEnergyBalance ?? energyBalance)
+          showToast('info', `-1 energy for wrong answer`)
+        }
+      } catch (e) {
+        console.error('Failed to submit answer penalty', e)
+      }
+    }
+  }, [id, lesson, energyBalance, showToast])
+
   const handleSubmit = useCallback(async () => {
     if (!id || !lesson) return
+
+    try {
+      const status = await energyApi.getStatus()
+      if (status.energyBalance < 10) {
+        setShowLowEnergy(true)
+        setPendingLessonCost(10)
+        return
+      }
+    } catch (e) {
+      console.error('Failed to check energy', e)
+    }
 
     setSubmitting(true)
     const answers = Object.values(selectedAnswers)
@@ -256,7 +294,7 @@ export default function LessonPage() {
               <span className="text-2xl">🎧</span>
             </div>
             <p className="text-lg font-medium text-zinc-700 dark:text-zinc-300">
-              {lesson.generationProgress?.status === 'generating_script' 
+              {lesson.generationProgress?.status === 'generating_script'
                 ? 'Generating conversation script...'
                 : lesson.generationProgress?.status === 'generating_audio'
                   ? 'Creating audio tracks...'
@@ -403,7 +441,7 @@ export default function LessonPage() {
                         {q.options.map((option, oIndex) => (
                           <button
                             key={oIndex}
-                            onClick={() => setSelectedAnswers({ ...selectedAnswers, [qIndex]: oIndex })}
+                            onClick={() => handleAnswerSelect(qIndex, oIndex)}
                             className={`
                               w-full p-4 rounded-xl border-2 text-left font-medium text-base leading-snug
                               transition-all duration-150
@@ -452,6 +490,14 @@ export default function LessonPage() {
           </>
         )}
       </main>
+
+      <LowEnergyModal
+        isOpen={showLowEnergy}
+        requiredEnergy={pendingLessonCost || 10}
+        onClose={() => setShowLowEnergy(false)}
+        onClaimLogin={() => navigate('/dashboard')}
+        onCompleteTasks={() => navigate('/dashboard')}
+      />
     </div>
   )
 }

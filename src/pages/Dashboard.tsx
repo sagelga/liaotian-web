@@ -7,6 +7,8 @@ import { LessonCardSkeleton } from '../components/Skeleton';
 import VipBadge from '../components/VipBadge';
 import { useToast } from '../components/Toast';
 import WorldUnlockModal from '../components/WorldUnlockModal';
+import EnergyBar from '../components/EnergyBar';
+import DailyPanel from '../components/DailyPanel';
 
 type LocationState = {
   xpEarned?: number;
@@ -25,6 +27,7 @@ export default function Dashboard() {
   const [displayXp, setDisplayXp] = useState(0);
   const [showWorldUnlock, setShowWorldUnlock] = useState<'B' | 'C' | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [showDailyPanel, setShowDailyPanel] = useState(false);
   const hasShownUnlockRef = useRef(false);
 
   useEffect(() => {
@@ -146,6 +149,7 @@ export default function Dashboard() {
                 </div>
                 {authUser?.isVip && <VipBadge size="sm" />}
               </div>
+              <EnergyBar onOpenDailyPanel={() => setShowDailyPanel(true)} />
             </div>
 
             <Link
@@ -273,6 +277,19 @@ export default function Dashboard() {
                         }`}>
                           {lesson.topicName}
                         </p>
+                        {lesson.isUnlocked && (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            {lesson.isCompleted ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 dark:text-sky-400 bg-sky-100 dark:bg-sky-900/30 px-2 py-0.5 rounded-full">
+                                ⚡ 3 replay
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-900/30 px-2 py-0.5 rounded-full">
+                                ⚡ 10 new
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -289,6 +306,8 @@ export default function Dashboard() {
           onClose={() => setShowWorldUnlock(null)}
         />
       )}
+
+      <DailyPanel isOpen={showDailyPanel} onClose={() => setShowDailyPanel(false)} />
 
       <style>{`
         @keyframes subtle-pulse {

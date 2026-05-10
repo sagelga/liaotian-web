@@ -299,4 +299,66 @@ export const lessons = {
       answers: data.answers,
       summaryText: data.summary,
     })),
+  submitMcAnswer: (id: string, questionIndex: number, selectedAnswer: number) =>
+    post<WrongAnswerPenaltyResponse>(`/api/lessons/${id}/mc-answer`, {
+      questionIndex,
+      selectedAnswer,
+    }),
+};
+
+export interface EnergyStatus {
+  energyBalance: number;
+  pointsBalance: number;
+  energyCap: number;
+  pointsCap: number;
+  isVip: boolean;
+  dailyLoginAvailable: boolean;
+  lastLoginRewardAt: number | null;
+  dailyTasksCompleted: number;
+  dailyTaskSlots: number;
+  newLessonCost: number;
+  reviewCost: number;
+}
+
+export interface DailyTask {
+  type: string;
+  title: string;
+  description: string;
+  pointsReward: number;
+  completed: boolean;
+  completedAt: number | null;
+}
+
+export interface DailyTasksResponse {
+  tasks: DailyTask[];
+  slotsUsed: number;
+  slotsTotal: number;
+}
+
+export interface DailyLoginClaimResponse {
+  energyGained: number;
+  newEnergyBalance: number;
+}
+
+export interface TaskCompleteResponse {
+  pointsGained: number;
+  newPointsBalance: number;
+  energyConverted: number;
+  newEnergyBalance: number;
+}
+
+export interface WrongAnswerPenaltyResponse {
+  isCorrect: boolean;
+  energyDeducted: number;
+  newEnergyBalance: number | null;
+}
+
+export const energy = {
+  getStatus: () => get<EnergyStatus>('/api/energy'),
+  claimDailyLogin: () => post<DailyLoginClaimResponse>('/api/energy/claim-daily-login'),
+};
+
+export const tasks = {
+  getDaily: () => get<DailyTasksResponse>('/api/tasks/daily'),
+  complete: (taskType: string) => post<TaskCompleteResponse>(`/api/tasks/complete/${taskType}`),
 };

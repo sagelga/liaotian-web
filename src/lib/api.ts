@@ -121,7 +121,7 @@ export interface Lesson {
   topicName: string;
   scenarioPrompt: string;
   conversationScript: { lines: { speaker: 'A' | 'B'; text: string }[] } | null;
-  audioUrl: string | null;
+  audioUrls: string[] | null;
   questions: Question[];
   referenceSummary: string | null;
   generationProgress?: GenerationProgress;

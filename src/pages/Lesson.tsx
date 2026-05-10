@@ -351,7 +351,7 @@ export default function LessonPage() {
           </div>
         )}
 
-        {!isGenerating && !isError && !lesson.audioUrl && getGenerationStatus() === 'idle' && (
+        {!isGenerating && !isError && (!lesson.audioUrls || lesson.audioUrls.length === 0) && getGenerationStatus() === 'idle' && (
           <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-card p-8 border border-zinc-100 dark:border-zinc-800 text-center">
             <div className="w-16 h-16 mx-auto bg-zinc-100 dark:bg-zinc-800 rounded-full flex items-center justify-center mb-4">
               <svg className="w-8 h-8 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -362,14 +362,14 @@ export default function LessonPage() {
           </div>
         )}
 
-        {!isGenerating && !isError && lesson.audioUrl && (
+        {!isGenerating && !isError && lesson.audioUrls && lesson.audioUrls.length > 0 && (
           <>
             <div className="text-center mb-2">
               <p className="text-sm text-zinc-500 dark:text-zinc-400">Listen to the conversation</p>
             </div>
 
             <AudioPlayer
-              audioUrl={lesson.audioUrl}
+              audioUrls={lesson.audioUrls}
               transcriptLines={lesson.conversationScript?.lines || []}
               onEnded={handleAudioEnded}
             />

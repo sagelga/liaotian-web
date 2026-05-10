@@ -380,7 +380,19 @@ export default function LessonPage() {
                   <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Comprehension Questions</h2>
 
                   {lesson.questions.map((q, qIndex) => (
-                    <div key={q.id} className="bg-white dark:bg-zinc-900 rounded-2xl shadow-card p-5 border border-zinc-100 dark:border-zinc-800">
+                    <div
+                      key={q.id}
+                      className={`rounded-2xl shadow-card p-5 border ${
+                        (q as any).type === 'inference'
+                          ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800/50'
+                          : 'bg-white dark:bg-zinc-900 border-zinc-100 dark:border-zinc-800'
+                      }`}
+                    >
+                      {(q as any).type === 'inference' && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/50 px-2 py-0.5 rounded-full mb-3">
+                          💭 Think it through
+                        </span>
+                      )}
                       <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-3">
                         Question {qIndex + 1}
                       </p>
